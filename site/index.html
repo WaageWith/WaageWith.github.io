@@ -720,7 +720,6 @@ function drawChart(ziel) {
   }
   svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w)).attr('r', rows.length < 40 ? 3.25 : 2.25).style('fill', 'var(--mark)');
   svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
-  svg.append('circle').attr('cx', x(last.d)).attr('cy', y(last.w)).attr('r', 4).style('fill', 'var(--fg)');
 
   const tip = el('div', 'tip'); tip.hidden = true; box.append(tip);
   const hover = svg.append('g').style('display', 'none').style('pointer-events', 'none');
