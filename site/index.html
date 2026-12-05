@@ -688,15 +688,9 @@ function drawChart(ziel) {
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gewichtsverlauf');
   const measure = (texts, cls) => { const g = svg.append('g').attr('class', cls); const w = d3.max(texts, (t) => g.append('text').text(t).node().getComputedTextLength()) || 0; g.remove(); return w; };
   const last = rows[rows.length - 1];
-  const endLabel = kg1(last.w) + ' kg';
   const m = { l: measure(yt.map((v) => yf.format(v)), 'tick') + 10, r: 6, t: 10, b: 44 };
   const x = d3.scaleUtc(d3.extent(rows, (r) => r.d), [m.l, W - m.r]);
   y.range([H - m.b, m.t]);
-  // Wert unter den Punkt, wenn die Linie von oben kommt, sonst darÃ¼ber; bei Bedarf Platz schaffen
-  const vorher = rows[Math.max(0, rows.length - 4)].tr, unten = vorher > last.w;
-  const proPx = (y.domain()[1] - y.domain()[0]) / (H - m.b - m.t);
-  const fehlt = unten ? y(last.w) + 26 - (H - m.b) : m.t - (y(last.w) - 26);
-  if (fehlt > 0) y.domain(unten ? [y.domain()[0] - fehlt * 1.3 * proPx, y.domain()[1]] : [y.domain()[0], y.domain()[1] + fehlt * 1.3 * proPx]);
 
   svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
   svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => yf.format(v));
@@ -727,7 +721,6 @@ function drawChart(ziel) {
   svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w)).attr('r', rows.length < 40 ? 3.25 : 2.25).style('fill', 'var(--mark)');
   svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
   svg.append('circle').attr('cx', x(last.d)).attr('cy', y(last.w)).attr('r', 4).style('fill', 'var(--fg)');
-  svg.append('text').attr('class', 'endlabel').attr('x', x(last.d) + 4).attr('y', y(last.w) + (unten ? 17 : -17)).attr('dy', '0.32em').attr('text-anchor', 'end').style('paint-order', 'stroke').style('stroke', 'var(--panel)').style('stroke-width', 4).style('stroke-linejoin', 'round').text(endLabel);
 
   const tip = el('div', 'tip'); tip.hidden = true; box.append(tip);
   const hover = svg.append('g').style('display', 'none').style('pointer-events', 'none');
