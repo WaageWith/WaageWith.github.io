@@ -7,7 +7,11 @@
 <meta name="theme-color" content="#f4f5f7">
 <script>
 // Gewähltes Design sofort setzen (vor dem ersten Bild), Standard ist hell
-try { if (localStorage.getItem('waage-theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name="theme-color"]').content = '#0e1117'; } } catch (e) {}
+// Dunkelmodus seit 11.12.2026 abgeschaltet (Fabians Wunsch): immer hell, Knopf oben rechts ausgeblendet.
+// Wieder einschalten: DUNKEL_ERLAUBT = true (gespeicherte Wahl je Gerät bleibt erhalten).
+const DUNKEL_ERLAUBT = false;
+if (!DUNKEL_ERLAUBT) document.documentElement.dataset.nurHell = '';
+try { if (DUNKEL_ERLAUBT && localStorage.getItem('waage-theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name="theme-color"]').content = '#0e1117'; } } catch (e) {}
 </script>
 <title>Withings Dashboard</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -51,6 +55,7 @@ try { if (localStorage.getItem('waage-theme') === 'dark') { document.documentEle
   display: grid; place-items: center; cursor: pointer; padding: 0; box-shadow: var(--shadow); }
 .themebtn svg { width: 1.1rem; height: 1.1rem; }
 .themebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-nur-hell] .themebtn { display: none; }
 .themebtn .sun { display: none; }
 :root[data-theme="dark"] .themebtn .sun { display: block; }
 :root[data-theme="dark"] .themebtn .moon { display: none; }
