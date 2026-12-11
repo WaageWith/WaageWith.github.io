@@ -219,6 +219,7 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .legend .l-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mark); }
 .legend .l-sq { width: 9px; height: 9px; border-radius: 2px; background: var(--good); }
 .legend .l-sq.up { background: var(--warn); }
+.legend .l-sq.avg { background: color-mix(in srgb, var(--accent) 35%, var(--panel)); border: 1.5px solid var(--accent); box-sizing: border-box; width: 11px; height: 11px; }
 .legend .l-sq.now { background: color-mix(in srgb, var(--good) 12%, transparent); border: 1.5px dashed var(--good); box-sizing: border-box; width: 11px; height: 11px; }
 .card-head.barhead { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
 .wt-top { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
@@ -342,7 +343,7 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card" id="monate">
     <div class="card-head barhead"><h2>Abnahme pro Monat</h2>
-      <div class="legend"><span><i class="l-sq"></i>abgenommen</span><span><i class="l-sq up"></i>zugenommen</span><span><i class="l-sq now"></i>läuft noch</span></div>
+      <div class="legend"><span><i class="l-sq"></i>abgenommen</span><span><i class="l-sq up"></i>zugenommen</span><span><i class="l-sq now"></i>läuft noch</span><span><i class="l-sq avg"></i>Ø pro Monat</span></div>
     </div>
     <div class="chart" id="chart-monate"></div>
   </section>
@@ -457,6 +458,10 @@ function months() {
     }
     if (laufend) break;
   }
+  // Ø pro Monat: Gesamtabnahme (Summe aller Monate) / Tage seit der ersten Messung × 30,4375 (Tage je Monat);
+  // angefangene Monate zählen so nur mit ihren Tagen
+  const tage = (last - pts[0].t) / DAY, ges = -d3.sum(out, (r) => r.v);
+  months.avg = tage >= 7 ? { key: 'avg', avg: true, v: -ges / tage * 30.4375, kg: true, kcal: Math.round((ges * 7700) / tage / 10) * 10 } : null;
   return out.slice(-12);
 }
 
@@ -854,8 +859,8 @@ function drawBars(box, rows, titel, extras = []) {
     .attr('x', (r) => cx(r) - bw / 2).attr('width', bw).attr('y', (r) => y(hi(r))).attr('height', (r) => y(lo(r)) - y(hi(r)))
     .attr('rx', 3).style('fill', 'var(--grid)');
   svg.append('g').selectAll('path').data(rows).join('path').attr('d', barPath)
-    .style('fill', (r) => (r.laufend ? (v(r) > 0 ? 'color-mix(in srgb, var(--warn) 12%, var(--panel))' : 'color-mix(in srgb, var(--good) 12%, var(--panel))') : v(r) > 0 ? 'var(--warn)' : 'var(--good)'))
-    .style('stroke', (r) => (r.laufend ? (v(r) > 0 ? 'var(--warn)' : 'var(--good)') : 'none'))
+    .style('fill', (r) => (r.avg ? 'color-mix(in srgb, var(--accent) 35%, var(--panel))' : r.laufend ? (v(r) > 0 ? 'color-mix(in srgb, var(--warn) 12%, var(--panel))' : 'color-mix(in srgb, var(--good) 12%, var(--panel))') : v(r) > 0 ? 'var(--warn)' : 'var(--good)'))
+    .style('stroke', (r) => (r.avg ? 'var(--accent)' : r.laufend ? (v(r) > 0 ? 'var(--warn)' : 'var(--good)') : 'none'))
     .attr('stroke-width', 1.5).attr('stroke-dasharray', (r) => (r.laufend ? '4 3' : null));
 
   // 95-%-Bereich: Querstrich an beiden Enden, senkrecht nur kurz angedeutet (nie durch die Säule)
@@ -872,23 +877,29 @@ function drawBars(box, rows, titel, extras = []) {
       .attr('x1', cx).attr('x2', cx).attr('y1', (r) => y(f(r))).attr('y2', (r) => stub(r, f));
   }
 
+  // Ø-Säule (Abnahme pro Monat): gestrichelter Trennstrich davor
+  const ar = rows.find((r) => r.avg);
+  if (ar && rows.indexOf(ar) > 0) {
+    const xs = (cx(rows[rows.indexOf(ar) - 1]) + cx(ar)) / 2;
+    svg.append('line').attr('x1', xs).attr('x2', xs).attr('y1', 4).attr('y2', yKcal + 6).style('stroke', 'var(--line)').attr('stroke-width', 1.5).attr('stroke-dasharray', '3 3');
+  }
   // Werte an den Säulenenden, immer mit Vorzeichen
   const sign = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±');
   svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'bl').style('font-size', fs.bl).attr('text-anchor', 'middle')
     .attr('x', cx)
     .attr('y', (r) => (v(r) > 0 ? y(v(r)) - 7 : Math.max(y(0), y(v(r))) + 16))
-    .style('fill', (r) => (v(r) > 0 ? 'var(--warn)' : 'var(--fg)'))
+    .style('fill', (r) => (r.avg ? 'var(--accent)' : v(r) > 0 ? 'var(--warn)' : 'var(--fg)'))
     .text((r) => sign(v(r)) + (r.kg ? kg1(Math.abs(v(r))) + ' kg' : g(Math.abs(v(r))) + ' g'));
 
   svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'tick').style('font-size', fs.tick).attr('text-anchor', 'middle')
-    .attr('x', cx).attr('y', yLab).text((r, i) => r.label(i, x.step() < 48));
+    .attr('x', cx).attr('y', yLab).style('fill', (r) => (r.avg ? 'var(--accent)' : null)).style('font-weight', (r) => (r.avg ? 700 : null)).text((r, i) => r.label(i, x.step() < 48));
 
   // Darunter: Defizit bzw. Überschuss pro Tag
   svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', ySep).attr('y2', ySep).style('stroke', 'var(--line)');
   svg.append('text').attr('class', 'kcalcap').attr('x', 0).attr('y', yCap).text('DEFIZIT PRO TAG, KCAL');
   svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'kcalv').style('font-size', fs.kcal).attr('text-anchor', 'middle')
     .attr('x', cx).attr('y', yKcal)
-    .style('fill', (r) => (r.laufend ? 'var(--muted)' : r.kcal < 0 ? 'var(--warn)' : 'var(--fg)'))
+    .style('fill', (r) => (r.avg ? 'var(--accent)' : r.laufend ? 'var(--muted)' : r.kcal < 0 ? 'var(--warn)' : 'var(--fg)'))
     .text((r) => (r.kcal == null ? 'offen' : (r.kcal > 0 ? '−' : r.kcal < 0 ? '+' : '±') + nf(0).format(Math.abs(r.kcal))));
   // Optional weitere Zeilen darunter (z. B. Unsicherheit, Anzahl)
   extras.forEach((e, k) => {
@@ -1297,7 +1308,9 @@ function render() {
       key: r.kw, label: (i, schmal) => (schmal && i > 0 ? '' : 'KW ') + r.kw, v: -r.abn, kcal: r.laufend ? null : r.kcal, laufend: r.laufend,
     })), 'Abnahme pro Woche');
   }
-  drawBars($('chart-monate'), months().map((r) => ({ ...r, label: () => r.label })), 'Abnahme pro Monat');
+  const mon = months().map((r) => ({ ...r, label: () => r.label }));
+  if (months.avg && mon.length > 1) mon.push({ ...months.avg, label: () => 'Ø Monat' });
+  drawBars($('chart-monate'), mon, 'Abnahme pro Monat');
   drawPrognose();
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   Object.assign($('wtage-ab'), { min: iso(pts[0].t), max: iso(pts[pts.length - 1].t), value: iso(wtAb) });
