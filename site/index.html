@@ -334,7 +334,7 @@ html { -webkit-text-size-adjust: 100%; }
     </div>
     <div class="seg" id="range" role="group" aria-label="Zeitraum">
       <button type="button" data-days="0">Alles</button>
-      <button type="button" data-days="61">2 Monate</button>
+      <button type="button" data-days="92">3 Monate</button>
       <button type="button" data-days="30">30 Tage</button>
       <button type="button" data-days="14">14 Tage</button>
     </div>
@@ -664,8 +664,8 @@ document.addEventListener('pointerdown', (ev) => {
 
 /* ---------- Gewichtskurve ---------- */
 // Zeitraum der Gewichtskurve (wird pro Gerät gemerkt)
-// Beim Öffnen immer „2 Monate“ (seit 25.11.2026, Fabians Wunsch), die letzte Auswahl wird nicht gemerkt
-let rangeDays = 61;
+// Beim Öffnen immer „3 Monate“ (seit 11.12.2026, vorher 2 Monate; Fabians Wunsch), die letzte Auswahl wird nicht gemerkt
+let rangeDays = 92;
 try { localStorage.removeItem('waage-range'); } catch (e) {}
 function syncRange() { document.querySelectorAll('#range button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === rangeDays))); }
 syncRange();
@@ -1571,7 +1571,7 @@ addEventListener('pagehide', () => { nutzungSichern(); sichtbarSeit = 0; });
 // Beim Zurückkehren in die App neue Messungen holen
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { nutzungSichern(); sichtbarSeit = 0; verstecktSeit = Date.now(); return; }
-  if (verstecktSeit && Date.now() - verstecktSeit >= 5 * 60000) { neuerAufruf = true; rangeDays = 61; syncRange(); }
+  if (verstecktSeit && Date.now() - verstecktSeit >= 5 * 60000) { neuerAufruf = true; rangeDays = 92; syncRange(); }
   else if (sitzung && !sichtbarSeit) sichtbarSeit = Date.now();
   verstecktSeit = 0; // Safari meldet „sichtbar“ manchmal doppelt
 
