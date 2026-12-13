@@ -348,7 +348,7 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card" id="monate">
     <div class="card-head barhead"><h2>Abnahme pro Monat</h2>
-      <div class="legend"><span><i class="l-sq"></i>abgenommen</span><span><i class="l-sq up"></i>zugenommen</span><span><i class="l-sq now"></i>läuft noch</span><span><i class="l-sq avg"></i>Ø pro Monat</span></div>
+      <div class="legend"><span><i class="l-sq"></i>abgenommen</span><span><i class="l-sq up"></i>zugenommen</span><span><i class="l-sq now"></i>läuft noch</span><span><i class="l-sq avg"></i>Ø letzte 3 Monate</span></div>
     </div>
     <div class="chart" id="chart-monate"></div>
   </section>
@@ -463,9 +463,12 @@ function months() {
     }
     if (laufend) break;
   }
-  // Ø pro Monat: Gesamtabnahme (Summe aller Monate) / Tage seit der ersten Messung × 30,4375 (Tage je Monat);
-  // angefangene Monate zählen so nur mit ihren Tagen
-  const tage = (last - pts[0].t) / DAY, ges = -d3.sum(out, (r) => r.v);
+  // Ø pro Monat, letzte 3 Monate (gleitend, z. B. 13.09.–13.12.): 7-Tage-Schnitt damals minus heute / Tage × 30,4375.
+  // Beginn = letzte Messung bis zum Stichtag, sonst die erste Messung überhaupt
+  const dl = new Date(last), jahr = dl.getUTCFullYear(), mo = dl.getUTCMonth();
+  const stichtag = Date.UTC(jahr, mo - 3, Math.min(dl.getUTCDate(), new Date(Date.UTC(jahr, mo - 2, 0)).getUTCDate()));
+  const von = pts.filter((p) => p.t <= stichtag).pop() || pts[0];
+  const tage = (last - von.t) / DAY, ges = avg7(von.t) - avg7(last); // positiv = abgenommen
   months.avg = tage >= 7 ? { key: 'avg', avg: true, v: -ges / tage * 30.4375, kg: true, kcal: Math.round((ges * 7700) / tage / 10) * 10 } : null;
   return out.slice(-12);
 }
@@ -1314,7 +1317,7 @@ function render() {
     })), 'Abnahme pro Woche');
   }
   const mon = months().map((r) => ({ ...r, label: () => r.label }));
-  if (months.avg && mon.length > 1) mon.push({ ...months.avg, label: () => 'Ø Monat' });
+  if (months.avg && mon.length > 1) mon.push({ ...months.avg, label: () => ($('chart-monate').clientWidth / mon.length < 72 ? 'Ø' : 'Ø 3 Mon.') });
   drawBars($('chart-monate'), mon, 'Abnahme pro Monat');
   drawPrognose();
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
