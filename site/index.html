@@ -1078,13 +1078,18 @@ function drawWochenKompakt(box, rows) {
 
 /* ---------- Prognose Endgewicht (nur PC, seit 27.11.2026) ---------- */
 // Energiebilanz: Bleibt das Essen gleich, wird die Abnahme langsamer, weil ein leichterer Körper weniger verbraucht
-// (pro kg weniger ca. 18–26 kcal/Tag, Mitte 22). Endgewicht = Trend heute − Defizit heute ÷ 22 kcal/kg.
+// (pro kg weniger ca. 16 kcal/Tag, s. EPS). Endgewicht = Trend heute − Defizit heute ÷ EPS.
 // Defizit heute = Steigung der Trendlinie × 7.700 kcal/kg. Annäherung ans Endgewicht exponentiell mit
-// Zeitkonstante 7.700 ÷ 22 = 350 Tage (Hälfte des Rests nach ~8 Monaten).
-// 95-%-Bereich: Unsicherheit der Steigung (für Tag-zu-Tag-Zusammenhang der Messungen korrigiert) × 18–26 kcal/kg.
+// Zeitkonstante 7.700 ÷ EPS = ca. 470 Tage (Hälfte des Rests nach ~11 Monaten).
+// 95-%-Bereich: Unsicherheit der Steigung (für Tag-zu-Tag-Zusammenhang der Messungen korrigiert) × 14–19 kcal/kg.
 // Seit 28.11.2026 zwei Karten nebeneinander: links Trendlinie der letzten 4 Wochen (= Kachel „Pro Woche“),
 // rechts der letzten 12 Wochen. Beide mit denselben Achsen, damit man sie direkt vergleichen kann.
-const KCAL_KG = 7700, EPS = 22;
+// EPS = kcal/Tag weniger Verbrauch je kg weniger, seit 18.12.2026 auf diesen Fall berechnet und in ALLEN Karten gleich (vorher
+// allgemeine Faustregel 22): Formel Mifflin-St Jeor 10 kcal je kg × 1,4 (wenig Bewegung) = 14, dazu 14 % Anpassung des Körpers
+// an weniger Essen (Hall 2011) → 16,3. Gegenprobe mit dem Modell von Hall (Verlust ~78 % Fett, 22 % fettfrei): ~15.
+// 7.700 kcal je kg passen dazu ebenfalls (Forbes/Hall für diesen Weg: ~7.740).
+const AKTIV = 1.4, ANPASSUNG = 0.14;
+const KCAL_KG = 7700, EPS = 10 * AKTIV / (1 - ANPASSUNG);
 const PROG_ARTEN = [
   { id: 'prog4', wochen: 4, fenster: 28, minTage: 21, minN: 12, luecke: 7 },
   { id: 'prog12', wochen: 12, fenster: 84, minTage: 56, minN: 20, luecke: Infinity },
@@ -1101,7 +1106,7 @@ function normInv(p) { // Quantil der Standardnormalverteilung (Acklam)
   return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
 }
 const PROG_Z = Array.from({ length: 41 }, (_, i) => normInv((i + 0.5) / 41));
-const PROG_E = Array.from({ length: 9 }, (_, i) => 18 + i); // 18 … 26 kcal pro kg und Tag
+const PROG_E = Array.from({ length: 9 }, (_, i) => 14 + i * 0.625); // 14 (ohne Anpassung) … 19 (mehr Bewegung) kcal pro kg und Tag
 const quant = (arr, p) => { const s = [...arr].sort((u, v) => u - v), i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 
 // Prognose mit den Messungen im Fenster der Art bis einschließlich t (null, wenn zu wenige Daten oder zu große Lücke)
@@ -1175,7 +1180,7 @@ function progDaten(art) {
   const lastT = pts[pts.length - 1].t;
   const pr = prognose(lastT, art);
   if (!pr) return null;
-  const bisT = lastT + Math.round(3 * pr.tau) * DAY; // bis 95 % erreicht (bis 99 % war Fabian zu lang/unübersichtlich)
+  const bisT = lastT + Math.round(2.5 * pr.tau) * DAY; // bis gut 90 % erreicht, ca. 3 Jahre (länger war Fabian zu lang/unübersichtlich)
   const punkt = (k) => {
     const ws = pr.varianten.map((v) => v.end + (pr.jetzt - v.end) * Math.exp(-k / v.tau));
     const rs = pr.varianten.map((v) => progRate(pr, v, k));
@@ -1261,13 +1266,13 @@ function progStats(k, { art, pr, lastT }) {
   progZiel(k, art, pr, lastT);
   const proWoche = -pr.b * 7, defizit = -pr.b * KCAL_KG;
   k.querySelector('.prog-note').textContent = `Annahme: Essen und Bewegung bleiben wie in den letzten ${art.wochen} Wochen (Trend ${wertG(proWoche)}/Woche, `
-    + `≈ ${nf(0).format(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag ${defizit >= 0 ? 'unter' : 'über'} dem Verbrauch). Pro kg weniger verbraucht der Körper ca. 18–26 kcal/Tag weniger, `
+    + `≈ ${nf(0).format(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag ${defizit >= 0 ? 'unter' : 'über'} dem Verbrauch). Pro kg weniger verbraucht sie ca. ${nf(0).format(EPS)} kcal/Tag weniger (Bereich 14–19), `
     + 'deshalb wird die Abnahme immer langsamer. 7.700 kcal pro kg sind ein Durchschnittswert. Rechnet täglich mit den neuen Messungen neu.';
 }
 
 // Normalgewicht laut BMI (25): Wie viel weniger müsste dauerhaft gegessen werden? (seit 28.11.2026)
-// Im Gleichgewicht gilt: weniger Essen pro Tag = 18–26 kcal × kg weniger Endgewicht. Also
-// kcal weniger = 22 × (Endgewicht bei gleichem Essen − Normalgewicht). Dauer wie oben (Zeitkonstante 350 Tage).
+// Im Gleichgewicht gilt: weniger Essen pro Tag = EPS × kg weniger Endgewicht. Also
+// kcal weniger = EPS × (Endgewicht bei gleichem Essen − Normalgewicht). Dauer wie oben (Zeitkonstante 7.700 ÷ EPS).
 // Größe kommt verschlüsselt aus den Einstellungen (Secret GROESSE_CM), ohne Größe bleibt der Kasten leer.
 function progZiel(k, art, pr, lastT) {
   const box = k.querySelector('.prog-ziel');
@@ -1539,7 +1544,7 @@ function drawMonatsPrognose({ pr, art, lastT }) {
 }
 
 // --- Was wäre wenn: dauerhaft weniger kcal pro Tag als im gewählten Zeitraum ---
-// Gleiche Rechnung wie die Prognose: 22 kcal weniger pro Tag = 1 kg weniger Endgewicht, gleiche Zeitkonstante.
+// Gleiche Rechnung wie die Prognose: EPS kcal weniger pro Tag = 1 kg weniger Endgewicht, gleiche Zeitkonstante.
 const WW_TAGE = 730;
 function drawWasWenn({ pr, art, lastT }) {
   const kcal = Number($('ww-kcal').value);
@@ -1584,11 +1589,11 @@ $('ww-kcal').addEventListener('input', () => { const p = pts.length && tempoProg
 $('ww-kcal').addEventListener('change', () => zaehlen('Was wäre wenn: Regler'));
 
 // --- Gegessene kcal pro Tag: beim Startgewicht, jetzt, für Normalgewicht ---
-// Verbrauch nach Formel (Mifflin-St Jeor, Frau, × 1,4 für wenig Bewegung). Beim Startgewicht und beim Normalgewicht ist das Gewicht
-// stabil, dort gilt gegessen = Verbrauch. Jetzt: Verbrauch beim heutigen Trendgewicht − Defizit laut Trendlinie.
-// Beim Normalgewicht 100 kcal Abzug, weil der Körper nach dem Abnehmen etwas sparsamer wird.
+// Beim Startgewicht (gehalten) gilt gegessen = Verbrauch nach Formel (Mifflin-St Jeor, Frau, × 1,4). Von dort je kg weniger
+// EPS kcal weniger, genau wie in Prognose, Monatsprognose und „Was wäre wenn“. Jetzt: Verbrauch beim heutigen Trendgewicht −
+// Defizit laut Trendlinie. Normalgewicht: Verbrauch dort. Der Abstand jetzt → Normalgewicht ist damit derselbe Wert wie im
+// Kasten „Für Normalgewicht laut BMI“ der Prognose.
 // Alter in vollen Jahren am Tag der letzten Messung. Geburtsdatum (Secret GEBURTSDATUM), Größe und Startgewicht kommen verschlüsselt.
-const ESSEN_AKTIV = 1.4, ESSEN_SPAR = 100;
 function alterAm(t) {
   const g = new Date(cfg.geburtsdatum + 'T00:00:00Z'), d = new Date(t);
   return d.getUTCFullYear() - g.getUTCFullYear() - (d.getUTCMonth() * 100 + d.getUTCDate() < g.getUTCMonth() * 100 + g.getUTCDate() ? 1 : 0);
@@ -1597,11 +1602,11 @@ function drawEssen({ pr, art, lastT }) {
   const cm = Number(cfg.groesse_cm), start = Number(cfg.start_gewicht_kg), alter = alterAm(lastT);
   $('essen').hidden = $('schritte').hidden = !(cm > 100 && start > 0 && alter > 0);
   if ($('essen').hidden) return;
-  const r50 = (v) => Math.round(v / 50) * 50, k = (v) => nf(0).format(v);
-  const verbrauch = (kg) => (10 * kg + 6.25 * cm - 5 * alter - 161) * ESSEN_AKTIV;
+  const r10 = (v) => Math.round(v / 10) * 10, k = (v) => nf(0).format(v);
+  const beimStart = (10 * start + 6.25 * cm - 5 * alter - 161) * AKTIV, verbrauch = (kg) => beimStart - EPS * (start - kg);
   const ziel = 25 * (cm / 100) ** 2, defizit = -pr.b * KCAL_KG;
   const vJetzt = verbrauch(pr.jetzt), jetztGenau = vJetzt - defizit;
-  const a = r50(verbrauch(start)), b = r50(jetztGenau), c = r50(verbrauch(ziel) - ESSEN_SPAR);
+  const a = r10(beimStart), b = r10(jetztGenau), c = r10(verbrauch(ziel));
   const max = Math.max(a, b, c, vJetzt);
   const diff = (v, zu) => (v === 0 ? `wie ${zu}` : `${v > 0 ? '+' : '−'}${k(Math.abs(v))} kcal gegenüber ${zu}`);
   const zeile = (titel, sub, kcal, cls, unten, rest = 0) => {
@@ -1616,17 +1621,15 @@ function drawEssen({ pr, art, lastT }) {
     ...zeile('Jetzt', `${kg1(pr.jetzt)} kg, Ø ${art.wochen} Wochen`, b, 'ess-jetzt', diff(b - a, 'Start'), Math.max(0, vJetzt - b)),
     ...zeile('Für Normalgewicht', `${kg1(ziel)} kg (BMI 25), dauerhaft`, c, 'ess-ziel', diff(c - b, 'jetzt')),
   );
-  const prog = r50(jetztGenau - EPS * (pr.end - ziel));
   $('ess-note').textContent = 'Geschätzt aus Gewicht, Größe und Alter bei wenig Bewegung, kann um etwa 15 % abweichen. Gemessen ist nur das Defizit '
-    + `(${defizit >= 0 ? 'jetzt' : 'jetzt Überschuss'} ca. ${k(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag).`
-    + (Math.abs(prog - c) >= 100 ? ` Die Prognose oben rechnet für das Normalgewicht ${prog < c ? 'strenger' : 'lockerer'}, damit wären es ca. ${k(prog)} kcal.` : '');
+    + `(${defizit >= 0 ? 'jetzt' : 'jetzt Überschuss'} ca. ${k(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag). Alle Karten rechnen gleich: pro kg weniger verbraucht sie ca. ${nf(0).format(EPS)} kcal/Tag weniger.`;
   drawSchritte({ ziel, cm, basis: c, jetzt: b });
 }
 
 // --- Mehr Schritte: Wie viel dürfte sie dauerhaft essen und langfristig trotzdem beim Normalgewicht ankommen? ---
 // Gerechnet beim Zielgewicht, weil dort der Dauerzustand ist (ein leichterer Körper verbraucht je Schritt weniger).
 // kcal je 1.000 Schritte = Strecke (Schrittlänge 41 % der Größe) × 0,55 kcal je kg und km (zusätzlich zum Ruheverbrauch,
-// ruhiges Gehen) × Zielgewicht, davon 15 % ab, weil mehr Hunger einen Teil ausgleicht. Gehzeit: ca. 100 Schritte pro Minute.
+// ruhiges Gehen) × Zielgewicht, davon 15 % ab, weil der Körper einen Teil anderswo wieder einspart. Gehzeit: ca. 100 Schritte pro Minute.
 function drawSchritte({ ziel, cm, basis, jetzt }) {
   const box = $('chart-schritte'), k = (v) => nf(0).format(v);
   box.replaceChildren();
