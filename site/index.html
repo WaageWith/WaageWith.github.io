@@ -188,6 +188,20 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .prog-note { font-size: 0.8125rem; color: var(--muted); line-height: 1.5; margin: 0; }
 .prog-card h3 { margin: 0.5rem 0 0; font-size: 1rem; font-weight: 700; }
 .legend .l-band { width: 14px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* Zusätzliche Auswertungen nur am PC (seit 18.12.2026): links das Diagramm wie am Handy, rechts die erweiterte Kopie */
+.paar { display: contents; }
+@media (max-width: 767px) { .nur-pc { display: none; } }
+@media (min-width: 1360px) { .paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
+.seg.zwei { grid-template-columns: repeat(2, auto); }
+.seg.zwei button { padding: 0.25rem 0.7rem; font-size: 0.8125rem; }
+.ww-regler { display: flex; align-items: center; gap: 0.9rem; font-size: 0.9375rem; }
+.ww-regler input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.ww-regler b { min-width: 5.5rem; text-align: right; font-size: 1.25rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.legend .l-dot.auff { width: 8px; height: 8px; background: var(--fg); }
+.legend .l-sq.prog { background: var(--good-soft); }
+.legend .l-dash.grau { border-top-color: var(--mark); }
+.legend .l-dash.punkt { border-top: 2px dotted var(--muted); }
+.legend .l-dash.lila { border-top-color: var(--energy); }
 /* Kalender der Wiegetage (nur PC) */
 .kal { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 1.75rem; }
 .kal h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
@@ -333,6 +347,7 @@ html { -webkit-text-size-adjust: 100%; }
     <div class="chart" id="chart-wochen"></div>
   </section>
 
+  <div class="paar">
   <section class="panel card" id="verlauf">
     <div class="card-head"><h2>Gewicht</h2>
       <div class="legend"><span><i class="l-line"></i>7-Tage-Schnitt</span><span><i class="l-dot"></i>Messung</span></div>
@@ -345,17 +360,60 @@ html { -webkit-text-size-adjust: 100%; }
     </div>
     <div class="chart" id="chart"></div>
   </section>
+  <section class="panel card nur-pc" id="verlauf2">
+    <div class="card-head"><h2>Gewicht, normale Schwankung</h2>
+      <div class="legend"><span><i class="l-line"></i>Trend</span><span><i class="l-band"></i><span id="schwankung-band">normal</span></span><span><i class="l-dot"></i>Messung</span><span><i class="l-dot auff"></i>auffällig</span></div>
+    </div>
+    <div class="seg" id="range2" role="group" aria-label="Zeitraum">
+      <button type="button" data-days="0">Alles</button>
+      <button type="button" data-days="92">3 Monate</button>
+      <button type="button" data-days="30">30 Tage</button>
+      <button type="button" data-days="14">14 Tage</button>
+    </div>
+    <div class="chart" id="chart-schwankung"></div>
+    <p class="prog-note" id="schwankung-note"></p>
+  </section>
+  </div>
 
+  <div class="paar">
   <section class="panel card" id="monate">
     <div class="card-head barhead"><h2>Abnahme pro Monat</h2>
       <div class="legend"><span><i class="l-sq"></i>abgenommen</span><span><i class="l-sq up"></i>zugenommen</span><span><i class="l-sq now"></i>läuft noch</span><span><i class="l-sq avg"></i>Ø letzte 3 Monate</span></div>
     </div>
     <div class="chart" id="chart-monate"></div>
   </section>
+  <section class="panel card nur-pc" id="monate2">
+    <div class="card-head barhead"><div class="wt-top"><h2>Abnahme pro Monat, Prognose</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
+      <div class="legend"><span><i class="l-sq"></i>gemessen</span><span><i class="l-sq prog"></i>Prognose</span></div>
+    </div>
+    <div class="chart" id="chart-monate2"></div>
+    <p class="prog-note" id="monate2-note"></p>
+  </section>
+  </div>
 
   <div class="prog-paar" id="prognose" hidden>
     <section class="panel card prog-card" id="prog4" hidden></section>
     <section class="panel card prog-card" id="prog12" hidden></section>
+  </div>
+
+  <div class="prog-paar nur-pc">
+    <section class="panel card" id="waswenn">
+      <div class="card-head barhead"><div class="wt-top"><h2>Was wäre wenn: weniger kcal pro Tag</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
+        <div class="legend"><span><i class="l-line"></i>7-Tage-Schnitt</span><span><i class="l-dash"></i>mit weniger kcal</span><span><i class="l-dash grau"></i>ohne Änderung</span></div>
+      </div>
+      <label class="ww-regler"><span>Weniger pro Tag</span><input type="range" id="ww-kcal" min="0" max="700" step="50" value="200"><b id="ww-wert"></b></label>
+      <div class="prog-stats" id="ww-stats"></div>
+      <div class="chart" id="chart-waswenn"></div>
+      <p class="prog-note" id="ww-note"></p>
+    </section>
+    <section class="panel card" id="treffer">
+      <div class="card-head barhead"><div class="wt-top"><h2>Treffsicherheit der Prognose</h2><div class="seg zwei" id="treffer-wahl" role="group" aria-label="Prognose für"><button type="button" data-w="4">nach 4 Wochen</button><button type="button" data-w="8">nach 8 Wochen</button></div></div>
+        <div class="legend"><span><i class="l-line"></i>wirklich (7-Tage-Schnitt)</span><span><i class="l-dash lila"></i>Prognose, Tempo 4 Wochen</span><span><i class="l-dash punkt"></i>Prognose, Tempo 12 Wochen</span></div>
+      </div>
+      <div class="prog-stats" id="treffer-stats"></div>
+      <div class="chart" id="chart-treffer"></div>
+      <p class="prog-note" id="treffer-note"></p>
+    </section>
   </div>
 
   <section class="panel card" id="wtage">
@@ -675,13 +733,13 @@ document.addEventListener('pointerdown', (ev) => {
 // Beim Öffnen immer „3 Monate“ (seit 11.12.2026, vorher 2 Monate; Fabians Wunsch), die letzte Auswahl wird nicht gemerkt
 let rangeDays = 92;
 try { localStorage.removeItem('waage-range'); } catch (e) {}
-function syncRange() { document.querySelectorAll('#range button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === rangeDays))); }
+function syncRange() { document.querySelectorAll('#range button, #range2 button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === rangeDays))); }
 syncRange();
 $('range').addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   rangeDays = Number(b.dataset.days);
   syncRange();
-  if (pts.length) drawChart(null);
+  if (pts.length) { drawChart(null); drawSchwankung(); }
 });
 
 function drawChart(ziel) {
@@ -1299,6 +1357,247 @@ function progVerlauf(box, { verlauf: rows }, dom) {
   });
 }
 
+/* ---------- Zusätzliche Auswertungen, nur PC (seit 18.12.2026) ---------- */
+// Gewicht und Abnahme pro Monat stehen am PC links unverändert wie am Handy, rechts daneben eine erweiterte Kopie.
+// Darunter „Was wäre wenn“ und „Treffsicherheit der Prognose“. Unter 768 px ist alles davon ausgeblendet (.nur-pc).
+const amHandy = () => matchMedia('(max-width: 767px)').matches;
+
+// --- Gewicht mit Trend und normaler Schwankung ---
+// Trend am Tag t = Endpunkt der Trendlinie der letzten 28 Tage (wie „Pro Woche“ und Prognose),
+// nur wenn das Fenster mind. 14 Tage umfasst und keine Lücke über 7 Tage hat (wie Tempo-Kurve).
+function trendWert(t) {
+  const f = pts.filter((p) => p.t > t - 28 * DAY && p.t <= t);
+  if (f.length < 3 || (t - f[0].t) / DAY < 14 || f.some((p, i) => i && p.t - f[i - 1].t > 7 * DAY) || t - f[f.length - 1].t > 7 * DAY) return null;
+  const mt = f.reduce((s, p) => s + p.t, 0) / f.length, mw = mean(f);
+  return mw + f.reduce((s, p) => s + (p.t - mt) * (p.w - mw), 0) / f.reduce((s, p) => s + (p.t - mt) ** 2, 0) * (t - mt);
+}
+function drawSchwankung() {
+  if (amHandy()) return;
+  const all = pts.map((p) => ({ d: new Date(p.t), w: p.w, tr: trendWert(p.t) }));
+  const mitTrend = all.filter((r) => r.tr != null);
+  const box = $('chart-schwankung'), note = $('schwankung-note');
+  box.replaceChildren(); note.textContent = '';
+  if (mitTrend.length < 14) { note.textContent = 'Noch zu wenige Messungen.'; return; }
+  // Normal = 2 Standardabweichungen der Messungen um den Trend (ca. 95 von 100 Messungen liegen darin)
+  const band = 2 * Math.sqrt(mitTrend.reduce((s, r) => s + (r.w - r.tr) ** 2, 0) / mitTrend.length);
+  const auffaellig = (r) => r.tr != null && Math.abs(r.w - r.tr) > band;
+  $('schwankung-band').textContent = `normal (±${kg1(band)} kg)`;
+  const lastT = pts[pts.length - 1].t;
+  const rows = rangeDays ? all.filter((r) => r.d.getTime() > lastT - rangeDays * DAY) : all;
+  const tr = rows.filter((r) => r.tr != null);
+  const W = Math.max(280, box.clientWidth), H = 298;
+  box.style.minHeight = H + 'px';
+  const vals = rows.flatMap((r) => (r.tr == null ? [r.w] : [r.w, r.tr - band, r.tr + band]));
+  const y = d3.scaleLinear([d3.min(vals) - 0.1, d3.max(vals) + 0.1], [H - 44, 10]).nice();
+  const yt = y.ticks(5), yf = yt.length > 1 && yt[1] - yt[0] < 1 ? nf(1) : nf(0);
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gewicht mit Trend und normaler Schwankung');
+  const measure = (texts) => { const q = svg.append('g'); const w = d3.max(texts, (t) => q.append('text').attr('class', 'tick').text(t).node().getComputedTextLength()) || 0; q.remove(); return w; };
+  const m = { l: measure(yt.map((v) => yf.format(v))) + 10, r: 6, t: 10, b: 44 };
+  const x = d3.scaleUtc(d3.extent(rows, (r) => r.d), [m.l, W - m.r]);
+  svg.append('path').datum(tr).attr('d', d3.area((r) => x(r.d), (r) => y(r.tr - band), (r) => y(r.tr + band))).style('fill', 'color-mix(in srgb, var(--accent) 16%, transparent)');
+  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
+  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => yf.format(v));
+  // Wochenlinien und Achse wie im Diagramm links
+  const t0 = rows[0].d.getTime(), t1 = lastT, spanne = (t1 - t0) / DAY, pxTag = (W - m.l - m.r) / Math.max(1, spanne);
+  const montage = d3.utcMonday.range(new Date(t0 + 1), new Date(t1 + 1));
+  svg.append('g').selectAll('line').data(montage).join('line').attr('x1', (d) => x(d - DAY / 2)).attr('x2', (d) => x(d - DAY / 2)).attr('y1', m.t).attr('y2', H - m.b)
+    .style('stroke', 'var(--muted)').style('opacity', 0.45).attr('stroke-dasharray', '3 3');
+  const tage = spanne <= 16
+    ? d3.utcDay.range(new Date(t0), new Date(t1 + 1)).filter((d) => pxTag >= 22 || Math.round((t1 - d) / DAY) % 2 === 0)
+    : montage.filter((d, i, a) => (a.length - 1 - i) % Math.max(1, Math.ceil(26 / (pxTag * 7))) === 0);
+  svg.append('g').selectAll('text').data(tage).join('text').attr('class', 'tick').attr('x', (d) => x(d)).attr('y', H - m.b + 18).attr('text-anchor', 'middle').text((d) => d.getUTCDate());
+  d3.utcMonth.range(d3.utcMonth.floor(new Date(t0)), new Date(t1 + 1)).forEach((s, i) => {
+    const a = Math.max(+s, t0), b = Math.min(+d3.utcMonth.offset(s, 1) - DAY, t1);
+    if (i > 0) svg.append('line').attr('x1', x(a - DAY / 2)).attr('x2', x(a - DAY / 2)).attr('y1', H - m.b + 26).attr('y2', H - 2).style('stroke', 'var(--line)');
+    const platz = x(b) - x(a) + pxTag - 6, txt = [fMonLang.format(s), fMon.format(s)].find((q) => measure([q]) <= platz);
+    if (txt) svg.append('text').attr('class', 'tick').style('fill', 'var(--fg)').attr('x', (x(a) + x(b)) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text(txt);
+  });
+  svg.append('path').datum(tr).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2).attr('stroke-linejoin', 'round');
+  const rad = rows.length < 40 ? 3.25 : 2.25;
+  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w))
+    .attr('r', (r) => (auffaellig(r) ? rad + 1.75 : rad)).style('fill', (r) => (auffaellig(r) ? 'var(--fg)' : 'var(--mark)'));
+  const abw = (r) => `${kg1(Math.abs(r.w - r.tr))} kg ${r.w >= r.tr ? 'über' : 'unter'} dem Trend, ${auffaellig(r) ? 'auffällig' : 'normale Schwankung'}`;
+  const letzte = all[all.length - 1], teile = [];
+  if (letzte.tr != null) teile.push(`Letzte Messung: ${abw(letzte)}.`);
+  // Laufende Woche im 7-Tage-Schnitt: unabhängig davon, ob der letzte Sonntag zufällig hoch oder tief war
+  const sonntag = lastT - ((new Date(lastT).getUTCDay() + 6) % 7) * DAY - DAY, vorher = avg7(sonntag);
+  if (vorher != null) teile.push(`Diese Woche im 7-Tage-Schnitt: ${wertG(vorher - avg7(lastT))}.`);
+  note.textContent = teile.join(' ');
+  progHover(svg, box, W, H, m, x, 'var(--fg)', (t) => {
+    const r = d3.least(rows, (q) => Math.abs(q.d - t));
+    return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', `${WTAG[r.d.getUTCDay()]}, ${fLong.format(r.d)} · KW ${kwVon(r.d.getTime())}`), el('div', 'k', kg1(r.w) + ' kg'),
+      ...(r.tr == null ? [] : [el('div', 's', `Trend ${kg1(r.tr)} kg`), el('div', 's', abw(r))])] };
+  });
+}
+$('range2').addEventListener('click', (ev) => { // gleiche Auswahl wie links
+  const b = ev.target.closest('button'); if (b) $('range').querySelector(`[data-days="${b.dataset.days}"]`).click();
+});
+
+// --- Gemeinsames Tempo (4 oder 12 Wochen) für Monatsprognose und „Was wäre wenn“ ---
+let tempoArt = 'prog4';
+function tempoPrognose() { // gewähltes Tempo, sonst (z. B. nach einer Lücke) das andere
+  const lastT = pts[pts.length - 1].t;
+  for (const art of [...PROG_ARTEN.filter((a) => a.id === tempoArt), ...PROG_ARTEN]) { const pr = prognose(lastT, art); if (pr) return { pr, art, lastT }; }
+  return null;
+}
+function drawTempoKarten() {
+  if (amHandy()) return;
+  const p = tempoPrognose();
+  $('monate2').hidden = $('waswenn').hidden = !p;
+  if (!p) return;
+  document.querySelectorAll('.tempo-wahl button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.art === p.art.id)));
+  drawMonatsPrognose(p);
+  drawWasWenn(p);
+}
+document.querySelectorAll('.tempo-wahl').forEach((n) => n.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  tempoArt = b.dataset.art; drawTempoKarten();
+}));
+
+// --- Abnahme pro Monat, Prognose: laufender Monat (gemessen + Rest) und die 12 Monate danach ---
+function drawMonatsPrognose({ pr, art, lastT }) {
+  const box = $('chart-monate2');
+  box.replaceChildren();
+  const dl = new Date(lastT);
+  const ende = (i) => Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth() + i + 1, 1) - DAY; // letzter Tag des Monats
+  const vormonat = pts.filter((p) => p.t <= ende(-1)).pop() || pts[0];
+  const rows = [];
+  let ref = avg7(vormonat.t);
+  for (let i = 0; i <= 12; i++) {
+    const w = progKurve(pr, (ende(i) - lastT) / DAY);
+    rows.push({ key: i, d: new Date(ende(i)), v: w - ref, w, ist: i ? null : avg7(lastT) - ref });
+    ref = w;
+  }
+  const W = Math.max(280, box.clientWidth), plotH = 190;
+  const werte = rows.flatMap((r) => [r.v, r.ist ?? 0]), vmin = Math.min(0, ...werte), vmax = Math.max(0, ...werte);
+  const top = vmax > 0 ? 24 : 8;
+  const y = d3.scaleLinear([vmin, vmax === vmin ? vmin + 1 : vmax], [top + plotH, top]);
+  const yLab = top + plotH + 38, ySep = yLab + 16, yCap = ySep + 26, yW = yCap + 24, H = yW + 8;
+  box.style.minHeight = H + 'px';
+  const x = d3.scaleBand(rows.map((r) => r.key), [0, W]).paddingInner(0.3).paddingOuter(0.25);
+  const bw = Math.min(48, x.bandwidth()), cx = (r) => x(r.key) + x.bandwidth() / 2, eng = x.step() < 54;
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Abnahme pro Monat, Prognose');
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--line)').attr('stroke-width', 1.5);
+  const saeule = (r, v, farbe) => {
+    const x0 = cx(r) - bw / 2, h = Math.abs(y(v) - y(0)), s = v > 0 ? -1 : 1, e = y(0) + s * h, rad = Math.min(6, bw / 2, h);
+    svg.append('path').attr('d', `M${x0},${y(0)}V${e - s * rad}Q${x0},${e} ${x0 + rad},${e}H${x0 + bw - rad}Q${x0 + bw},${e} ${x0 + bw},${e - s * rad}V${y(0)}Z`).style('fill', farbe);
+  };
+  for (const r of rows) {
+    saeule(r, r.v, r.v > 0 ? 'color-mix(in srgb, var(--warn) 35%, var(--panel))' : 'var(--good-soft)');
+    // Bisher gemessener Teil des laufenden Monats
+    if (r.ist != null && Math.abs(r.ist) >= 0.01) saeule(r, r.ist, r.ist > 0 ? 'var(--warn)' : 'var(--good)');
+  }
+  const text = (cls, yy, f, fs) => svg.append('g').selectAll('text').data(rows).join('text').attr('class', cls).style('font-size', fs).attr('text-anchor', 'middle').attr('x', cx).attr('y', yy).text(f);
+  const unten = (r) => Math.max(y(0), y(Math.min(r.v, r.ist ?? 0))) + 16;
+  text('bl', (r) => (r.v > 0 ? y(Math.max(r.v, r.ist ?? 0)) - 7 : unten(r)), (r) => (r.v > 0 ? '+' : '−') + kg1(Math.abs(r.v)) + (eng ? '' : ' kg'), '13px').style('fill', (r) => (r.v > 0 ? 'var(--warn)' : 'var(--fg)'));
+  text('tick', yLab, (r) => fMon.format(r.d), '13px');
+  // Trennstrich am Jahreswechsel
+  rows.forEach((r, i) => {
+    if (!i || r.d.getUTCMonth() !== 0) return;
+    const xs = (cx(rows[i - 1]) + cx(r)) / 2;
+    svg.append('line').attr('x1', xs).attr('x2', xs).attr('y1', 4).attr('y2', ySep).style('stroke', 'var(--line)').attr('stroke-width', 1.5).attr('stroke-dasharray', '3 3');
+  });
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', ySep).attr('y2', ySep).style('stroke', 'var(--line)');
+  svg.append('text').attr('class', 'kcalcap').attr('x', 0).attr('y', yCap).text('GEWICHT AM MONATSENDE, KG');
+  text('kcalv', yW, (r) => kg1(r.w), eng ? '13px' : '14px');
+  // Wann die nächste Zehnergrenze unterschritten wird, falls die Kurve so tief kommt
+  const grenze = Math.ceil(pr.jetzt / 10) * 10 - 10;
+  const tage = pr.jetzt > pr.end && pr.end < grenze - 0.5 ? pr.tau * Math.log((pr.jetzt - pr.end) / (grenze - pr.end)) : null;
+  $('monate2-note').textContent = `Bei gleichem Essen wie in den letzten ${art.wochen} Wochen.` + (tage == null ? '' : ` Unter ${grenze} kg: ca. ${fMonJahr.format(new Date(lastT + tage * DAY))}.`);
+}
+
+// --- Was wäre wenn: dauerhaft weniger kcal pro Tag als im gewählten Zeitraum ---
+// Gleiche Rechnung wie die Prognose: 22 kcal weniger pro Tag = 1 kg weniger Endgewicht, gleiche Zeitkonstante.
+const WW_TAGE = 730;
+function drawWasWenn({ pr, art, lastT }) {
+  const kcal = Number($('ww-kcal').value);
+  const neu = { ...pr, end: pr.end - kcal / EPS };
+  $('ww-wert').textContent = `${nf(0).format(kcal)} kcal`;
+  const stat = (lbl, w, w0, main) => {
+    const n = el('div', 'prog-stat' + (main ? ' main' : '')), v = el('div', 'v', 'ca. ' + kg0(w));
+    v.append(el('small', null, 'kg')); n.append(el('div', 'lbl', lbl), v, el('div', 's', `ohne Änderung ca. ${kg0(w0)} kg`)); return n;
+  };
+  $('ww-stats').replaceChildren(stat('In 6 Monaten', progKurve(neu, 182), progKurve(pr, 182)), stat('In 12 Monaten', progKurve(neu, 365), progKurve(pr, 365), true), stat('Endgewicht', neu.end, pr.end));
+  const box = $('chart-waswenn');
+  box.replaceChildren();
+  const W = Math.max(280, box.clientWidth), H = 300, m = { l: 50, r: 8, t: 22, b: 26 }, bis = lastT + WW_TAGE * DAY;
+  box.style.minHeight = H + 'px';
+  // Feste Achse (bis zum größten Wert des Reglers), damit sie beim Schieben nicht springt
+  const tief = progKurve({ ...pr, end: pr.end - Number($('ww-kcal').max) / EPS }, WW_TAGE);
+  const y = d3.scaleLinear([tief - 1, Math.max(d3.max(pts, (p) => p.w), progKurve(pr, WW_TAGE)) + 1], [H - m.b, m.t]).nice();
+  const x = d3.scaleUtc([pts[0].t, bis], [m.l, W - m.r]);
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gewicht bei weniger kcal pro Tag');
+  progAchsen(svg, W, H, m, x, y, (v) => nf(0).format(v), pts[0].t, bis, lastT);
+  const mess = pts.map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
+  svg.append('path').datum(mess).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5);
+  const tage = d3.range(0, WW_TAGE + 1, 5);
+  const kurve = (p, farbe) => svg.append('path').datum(tage).attr('d', d3.line((k) => x(lastT + k * DAY), (k) => y(progKurve(p, k)))).style('fill', 'none').style('stroke', farbe).attr('stroke-width', 2.5).attr('stroke-dasharray', '7 5');
+  const ende = (p, farbe, dy) => halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', y(progKurve(p, WW_TAGE)) + dy).attr('text-anchor', 'end').style('fill', farbe)).text(`ca. ${kg0(progKurve(p, WW_TAGE))} kg`);
+  kurve(pr, 'var(--mark)');
+  if (kcal) kurve(neu, 'var(--accent)');
+  ende(pr, 'var(--muted)', -10);
+  if (kcal) ende(neu, 'var(--accent)', 20);
+  const monate = d3.utcMonth.range(d3.utcMonth.ceil(new Date(lastT + DAY)), new Date(bis + 1));
+  progHover(svg, box, W, H, m, x, 'var(--accent)', (t) => {
+    if (t <= lastT) {
+      const r = d3.least(mess, (q) => Math.abs(q.d - t));
+      return { cx: x(r.d), cy: y(r.tr), zeilen: [el('div', 'd', datumJ(r.d)), el('div', 'k', kg1(r.w) + ' kg'), el('div', 's', '7-Tage-Schnitt ' + kg1(r.tr) + ' kg')] };
+    }
+    const d = d3.least(monate, (q) => Math.abs(q - t)), k = (d - lastT) / DAY, a = progKurve(neu, k), b = progKurve(pr, k);
+    return { cx: x(d), cy: y(a), zeilen: [el('div', 'd', 'Prognose für ' + datumJ(d)), el('div', 'k', 'ca. ' + kg1(a) + ' kg'), el('div', 's', `ohne Änderung ca. ${kg1(b)} kg`)] };
+  });
+  $('ww-note').textContent = `Dauerhaft ab heute, verglichen mit den letzten ${art.wochen} Wochen. Gleiche Rechnung und Unsicherheit wie in der Prognose oben.`;
+}
+$('ww-kcal').addEventListener('input', () => { const p = pts.length && tempoPrognose(); if (p) drawWasWenn(p); });
+$('ww-kcal').addEventListener('change', () => zaehlen('Was wäre wenn: Regler'));
+
+// --- Treffsicherheit: Was hätte die Prognose vor 4 bzw. 8 Wochen für diesen Tag ergeben? ---
+// Für jeden Wiegetag: Prognose nur mit den Messungen bis 4/8 Wochen davor, verglichen mit dem 7-Tage-Schnitt
+// (Prognose über dieselben 7 Tage gemittelt). Kennzahlen nur aus Tagen, an denen beide Tempos eine Prognose haben.
+let trefferWochen = 4;
+function drawTreffer() {
+  if (amHandy()) return;
+  document.querySelectorAll('#treffer-wahl button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.w) === trefferWochen)));
+  const h = trefferWochen * 7 * DAY, box = $('chart-treffer'), stats = $('treffer-stats'), note = $('treffer-note');
+  const rows = pts.map((p) => {
+    const tage = pts.filter((q) => q.t > p.t - 7 * DAY && q.t <= p.t);
+    const damals = PROG_ARTEN.map((art) => { const pr = prognose(p.t - h, art); return pr && d3.mean(tage, (q) => progKurve(pr, (q.t - p.t + h) / DAY)); });
+    return { d: new Date(p.t), ist: mean(tage), damals, vorher: avg7(p.t - h) };
+  }).filter((r) => r.damals.some((v) => v != null));
+  box.replaceChildren(); stats.replaceChildren(); note.textContent = '';
+  const beide = rows.filter((r) => r.damals.every((v) => v != null));
+  if (beide.length < 7) { box.style.minHeight = '0'; note.textContent = 'Noch zu wenige Tage für einen Vergleich.'; return; }
+  const stat = (lbl, v, s) => { const n = el('div', 'prog-stat'), vv = el('div', 'v', v); vv.append(el('small', null, 'kg')); n.append(el('div', 'lbl', lbl), vv, el('div', 's', s)); return n; };
+  PROG_ARTEN.forEach((art, i) => {
+    const f = beide.map((r) => r.damals[i] - r.ist), mitte = d3.mean(f);
+    stats.append(stat(`Tempo ${art.wochen} Wochen`, 'Ø ' + kg1(d3.mean(f, Math.abs)), 'daneben, ' + (Math.abs(mitte) < 0.05 ? 'mal zu hoch, mal zu tief' : `im Schnitt ${kg1(Math.abs(mitte))} kg zu ${mitte < 0 ? 'tief' : 'hoch'}`)));
+  });
+  const ab = beide.filter((r) => r.vorher != null);
+  if (ab.length) { const v = d3.mean(ab, (r) => r.ist - r.vorher); stats.append(stat('Zum Vergleich', 'Ø ' + (v > 0 ? '+' : '−') + kg1(Math.abs(v)), `wirklich in ${trefferWochen} Wochen`)); }
+  const W = Math.max(280, box.clientWidth), H = 300, m = { l: 50, r: 8, t: 12, b: 26 };
+  box.style.minHeight = H + 'px';
+  const alle = rows.flatMap((r) => [r.ist, ...r.damals.filter((v) => v != null)]);
+  const y = d3.scaleLinear([d3.min(alle) - 0.2, d3.max(alle) + 0.2], [H - m.b, m.t]).nice();
+  const x = d3.scaleUtc(d3.extent(rows, (r) => r.d), [m.l, W - m.r]);
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Frühere Prognosen und wirkliches Gewicht');
+  const yt = y.ticks(5), yf = yt[1] - yt[0] < 1 ? nf(1) : nf(0);
+  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
+  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => yf.format(v));
+  const [a, b] = x.domain(), pxWoche = (W - m.l - m.r) / Math.max(1, (b - a) / DAY) * 7;
+  svg.append('g').selectAll('text').data(d3.utcMonday.range(a, new Date(+b + DAY)).filter((d, i, l) => (l.length - 1 - i) % Math.ceil(60 / pxWoche) === 0 && x(d) > m.l + 14 && x(d) < W - 24)).join('text')
+    .attr('class', 'tick').attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => `${d.getUTCDate()}. ${fMon.format(d)}`);
+  ['var(--energy)', 'var(--muted)'].forEach((farbe, i) => svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.damals[i])).defined((r) => r.damals[i] != null))
+    .style('fill', 'none').style('stroke', farbe).attr('stroke-width', 2.25).attr('stroke-dasharray', i ? '1 5' : '7 5').attr('stroke-linecap', i ? 'round' : null));
+  svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.ist))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round');
+  progHover(svg, box, W, H, m, x, 'var(--accent)', (t) => {
+    const r = d3.least(rows, (q) => Math.abs(q.d - t));
+    return { cx: x(r.d), cy: y(r.ist), zeilen: [el('div', 'd', fLong.format(r.d)), el('div', 'k', kg1(r.ist) + ' kg'),
+      ...PROG_ARTEN.flatMap((art, i) => (r.damals[i] == null ? [] : [el('div', 's', `Tempo ${art.wochen} Wochen: ${kg1(r.damals[i])} kg`)]))] };
+  });
+  note.textContent = `Kennzahlen aus ${beide.length} Wiegetagen seit ${fLong.format(beide[0].d)}. Die Prognose kannte jeweils nur die Messungen bis ${trefferWochen} Wochen davor.`;
+}
+$('treffer-wahl').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; trefferWochen = Number(b.dataset.w); drawTreffer(); });
+
 function render() {
   if (!pts.length) return;
   hideTips = [];
@@ -1320,6 +1619,9 @@ function render() {
   if (months.avg && mon.length > 1) mon.push({ ...months.avg, label: () => ($('chart-monate').clientWidth / mon.length < 72 ? 'Ø' : 'Ø 3 Mon.') });
   drawBars($('chart-monate'), mon, 'Abnahme pro Monat');
   drawPrognose();
+  drawSchwankung();
+  drawTempoKarten();
+  drawTreffer();
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   Object.assign($('wtage-ab'), { min: iso(pts[0].t), max: iso(pts[pts.length - 1].t), value: iso(wtAb) });
   const wt = wochentage(wtAb);
@@ -1529,8 +1831,8 @@ let neuerAufruf = true, verstecktSeit = 0;
 // Antippen (Handy), Hover (Maus) und Schalter. Geht beim Verlassen der Seite als eine Zusammenfassung (typ „nutzung“,
 // gleiche sid wie der Aufruf) über denselben Weg wie die Aufrufe; bei Rückkehr < 5 Min. läuft sie weiter und wird
 // beim nächsten Verlassen mit den neuen Summen erneut geschickt (Minix nimmt die letzte).
-const KARTEN = { wochen: 'Wochenliste', tempo: 'Tempo-Kurve', saeulen: 'Wochen-Säulen', verlauf: 'Gewicht', monate: 'Monate',
-  prognose: 'Prognose', wtage: 'Wochentage', kalender: 'Kalender' };
+const KARTEN = { wochen: 'Wochenliste', tempo: 'Tempo-Kurve', saeulen: 'Wochen-Säulen', verlauf: 'Gewicht', verlauf2: 'Gewicht Schwankung', monate: 'Monate', monate2: 'Monate Prognose',
+  prognose: 'Prognose', waswenn: 'Was wäre wenn', treffer: 'Treffsicherheit', wtage: 'Wochentage', kalender: 'Kalender' };
 let sitzung = null, sichtbarSeit = 0, gesendetStand = '', bisIdx = -1;
 function zaehlen(was) { if (sitzung) sitzung.aktionen[was] = (sitzung.aktionen[was] || 0) + 1; }
 function karteVon(el) { const c = el?.closest?.('.card'); return c ? KARTEN[c.id] : null; }
