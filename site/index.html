@@ -439,6 +439,14 @@ html { -webkit-text-size-adjust: 100%; }
     <p class="prog-note" id="ess-note"></p>
   </section>
 
+  <section class="panel card nur-pc" id="schritte">
+    <div class="card-head barhead"><h2>Mehr Schritte: kcal pro Tag für Normalgewicht</h2>
+      <div class="legend"><span><i class="l-sq prog"></i>ohne mehr Schritte</span><span><i class="l-sq"></i>zusätzlich durch Schritte</span></div>
+    </div>
+    <div class="chart" id="chart-schritte"></div>
+    <p class="prog-note" id="schritte-note"></p>
+  </section>
+
   <section class="panel card" id="wtage">
     <div class="card-head barhead"><div class="wt-top"><h2>Ø Veränderung nach Wochentag</h2><label class="wt-ab">ab <input type="date" id="wtage-ab"></label></div>
       <div class="legend"><span>Tag = morgens gewogen bis nächsten Morgen</span><span><i class="l-ci"></i>95-%-Bereich</span><span id="wtage-p"></span></div>
@@ -1466,7 +1474,7 @@ function tempoPrognose() { // gewähltes Tempo, sonst (z. B. nach einer Lücke) 
 function drawTempoKarten() {
   if (amHandy()) return;
   const p = tempoPrognose();
-  $('monate2').hidden = $('waswenn').hidden = $('essen').hidden = !p;
+  $('monate2').hidden = $('waswenn').hidden = $('essen').hidden = $('schritte').hidden = !p;
   if (!p) return;
   document.querySelectorAll('.tempo-wahl button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.art === p.art.id)));
   drawMonatsPrognose(p);
@@ -1587,7 +1595,7 @@ function alterAm(t) {
 }
 function drawEssen({ pr, art, lastT }) {
   const cm = Number(cfg.groesse_cm), start = Number(cfg.start_gewicht_kg), alter = alterAm(lastT);
-  $('essen').hidden = !(cm > 100 && start > 0 && alter > 0);
+  $('essen').hidden = $('schritte').hidden = !(cm > 100 && start > 0 && alter > 0);
   if ($('essen').hidden) return;
   const r50 = (v) => Math.round(v / 50) * 50, k = (v) => nf(0).format(v);
   const verbrauch = (kg) => (10 * kg + 6.25 * cm - 5 * alter - 161) * ESSEN_AKTIV;
@@ -1612,6 +1620,41 @@ function drawEssen({ pr, art, lastT }) {
   $('ess-note').textContent = 'Geschätzt aus Gewicht, Größe und Alter bei wenig Bewegung, kann um etwa 15 % abweichen. Gemessen ist nur das Defizit '
     + `(${defizit >= 0 ? 'jetzt' : 'jetzt Überschuss'} ca. ${k(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag).`
     + (Math.abs(prog - c) >= 100 ? ` Die Prognose oben rechnet für das Normalgewicht ${prog < c ? 'strenger' : 'lockerer'}, damit wären es ca. ${k(prog)} kcal.` : '');
+  drawSchritte({ ziel, cm, basis: c, jetzt: b });
+}
+
+// --- Mehr Schritte: Wie viel dürfte sie dauerhaft essen und langfristig trotzdem beim Normalgewicht ankommen? ---
+// Gerechnet beim Zielgewicht, weil dort der Dauerzustand ist (ein leichterer Körper verbraucht je Schritt weniger).
+// kcal je 1.000 Schritte = Strecke (Schrittlänge 41 % der Größe) × 0,55 kcal je kg und km (zusätzlich zum Ruheverbrauch,
+// ruhiges Gehen) × Zielgewicht, davon 15 % ab, weil mehr Hunger einen Teil ausgleicht. Gehzeit: ca. 100 Schritte pro Minute.
+function drawSchritte({ ziel, cm, basis, jetzt }) {
+  const box = $('chart-schritte'), k = (v) => nf(0).format(v);
+  box.replaceChildren();
+  const je1000 = 0.41 * cm / 100 * 0.55 * ziel * 0.85;
+  const rows = d3.range(0, 11).map((t) => ({ t, mehr: Math.round(t * je1000 / 10) * 10 }));
+  const W = Math.max(280, box.clientWidth), plotH = 240, top = 22, unten = top + plotH;
+  const y = d3.scaleLinear([0, Math.max(jetzt, basis + rows[10].mehr) * 1.03], [unten, top]);
+  const yLab = unten + 20, ySep = yLab + 14, zeilen = [['MEHR KCAL PRO TAG', (r) => (r.t ? '+' + k(r.mehr) : '–')], ['GEHZEIT PRO TAG, CA. MINUTEN', (r) => (r.t ? '+' + r.t * 10 : '–')]];
+  const H = ySep + zeilen.length * 52 + 4;
+  box.style.minHeight = H + 'px';
+  const x = d3.scaleBand(rows.map((r) => r.t), [0, W]).paddingInner(0.3).paddingOuter(0.25);
+  const bw = Math.min(56, x.bandwidth()), cx = (r) => x(r.t) + x.bandwidth() / 2;
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'kcal pro Tag für Normalgewicht bei mehr Schritten');
+  const text = (cls, yy, f) => svg.append('g').selectAll('text').data(rows).join('text').attr('class', cls).style('font-size', '13px').attr('text-anchor', 'middle').attr('x', cx).attr('y', yy).text(f);
+  svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => cx(r) - bw / 2).attr('width', bw).attr('y', y(basis)).attr('height', y(0) - y(basis)).style('fill', 'var(--good-soft)');
+  svg.append('g').selectAll('rect').data(rows.filter((r) => r.mehr)).join('rect').attr('x', (r) => cx(r) - bw / 2).attr('width', bw).attr('y', (r) => y(basis + r.mehr)).attr('height', (r) => y(basis) - y(basis + r.mehr)).style('fill', 'var(--good)');
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--line)').attr('stroke-width', 1.5);
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(jetzt)).attr('y2', y(jetzt)).style('stroke', 'var(--accent)').attr('stroke-width', 2).attr('stroke-dasharray', '7 5');
+  halo(svg.append('text').attr('class', 'barlabel').attr('x', 0).attr('y', y(jetzt) - 7).style('fill', 'var(--accent)')).text(`isst sie jetzt: ca. ${k(jetzt)} kcal`);
+  halo(text('barlabel', (r) => y(basis + r.mehr) - 6, (r) => k(basis + r.mehr)));
+  text('tick', yLab, (r) => (r.t ? `+${k(r.t * 1000)}` : 'wie jetzt')).style('fill', 'var(--fg)');
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', ySep).attr('y2', ySep).style('stroke', 'var(--line)');
+  zeilen.forEach(([cap, f], i) => {
+    svg.append('text').attr('class', 'kcalcap').attr('x', 0).attr('y', ySep + 24 + i * 52).text(cap);
+    text('kcalv', ySep + 46 + i * 52, f);
+  });
+  $('schritte-note').textContent = `Schritte pro Tag zusätzlich zu jetzt, dauerhaft. Je 1.000 Schritte ca. ${k(Math.round(je1000))} kcal, gerechnet beim Zielgewicht ${kg1(ziel)} kg.`
+    + (jetzt > basis ? ` Ohne weniger zu essen wären ca. +${k(Math.round((jetzt - basis) / je1000) * 1000)} Schritte pro Tag nötig.` : '');
 }
 
 // --- Treffsicherheit: Was hätte die Prognose vor 4 bzw. 8 Wochen für diesen Tag ergeben? ---
@@ -1895,7 +1938,7 @@ let neuerAufruf = true, verstecktSeit = 0;
 // gleiche sid wie der Aufruf) über denselben Weg wie die Aufrufe; bei Rückkehr < 5 Min. läuft sie weiter und wird
 // beim nächsten Verlassen mit den neuen Summen erneut geschickt (Minix nimmt die letzte).
 const KARTEN = { wochen: 'Wochenliste', tempo: 'Tempo-Kurve', saeulen: 'Wochen-Säulen', verlauf: 'Gewicht', verlauf2: 'Gewicht Schwankung', monate: 'Monate', monate2: 'Monate Prognose',
-  prognose: 'Prognose', waswenn: 'Was wäre wenn', treffer: 'Treffsicherheit', essen: 'kcal pro Tag', wtage: 'Wochentage', kalender: 'Kalender' };
+  prognose: 'Prognose', waswenn: 'Was wäre wenn', treffer: 'Treffsicherheit', essen: 'kcal pro Tag', schritte: 'Schritte', wtage: 'Wochentage', kalender: 'Kalender' };
 let sitzung = null, sichtbarSeit = 0, gesendetStand = '', bisIdx = -1;
 function zaehlen(was) { if (sitzung) sitzung.aktionen[was] = (sitzung.aktionen[was] || 0) + 1; }
 function karteVon(el) { const c = el?.closest?.('.card'); return c ? KARTEN[c.id] : null; }
