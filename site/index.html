@@ -1579,14 +1579,18 @@ $('ww-kcal').addEventListener('change', () => zaehlen('Was wäre wenn: Regler'))
 // Verbrauch nach Formel (Mifflin-St Jeor, Frau, × 1,4 für wenig Bewegung). Beim Startgewicht und beim Normalgewicht ist das Gewicht
 // stabil, dort gilt gegessen = Verbrauch. Jetzt: Verbrauch beim heutigen Trendgewicht − Defizit laut Trendlinie.
 // Beim Normalgewicht 100 kcal Abzug, weil der Körper nach dem Abnehmen etwas sparsamer wird.
-// Alter nur grob (der Quelltext ist öffentlich), 5 Jahre Unterschied sind nur 35 kcal. Größe und Startgewicht kommen verschlüsselt.
-const ESSEN_ALTER = 55, ESSEN_AKTIV = 1.4, ESSEN_SPAR = 100;
-function drawEssen({ pr, art }) {
-  const cm = Number(cfg.groesse_cm), start = Number(cfg.start_gewicht_kg);
-  $('essen').hidden = !(cm > 100 && start > 0);
+// Alter in vollen Jahren am Tag der letzten Messung. Geburtsdatum (Secret GEBURTSDATUM), Größe und Startgewicht kommen verschlüsselt.
+const ESSEN_AKTIV = 1.4, ESSEN_SPAR = 100;
+function alterAm(t) {
+  const g = new Date(cfg.geburtsdatum + 'T00:00:00Z'), d = new Date(t);
+  return d.getUTCFullYear() - g.getUTCFullYear() - (d.getUTCMonth() * 100 + d.getUTCDate() < g.getUTCMonth() * 100 + g.getUTCDate() ? 1 : 0);
+}
+function drawEssen({ pr, art, lastT }) {
+  const cm = Number(cfg.groesse_cm), start = Number(cfg.start_gewicht_kg), alter = alterAm(lastT);
+  $('essen').hidden = !(cm > 100 && start > 0 && alter > 0);
   if ($('essen').hidden) return;
   const r50 = (v) => Math.round(v / 50) * 50, k = (v) => nf(0).format(v);
-  const verbrauch = (kg) => (10 * kg + 6.25 * cm - 5 * ESSEN_ALTER - 161) * ESSEN_AKTIV;
+  const verbrauch = (kg) => (10 * kg + 6.25 * cm - 5 * alter - 161) * ESSEN_AKTIV;
   const ziel = 25 * (cm / 100) ** 2, defizit = -pr.b * KCAL_KG;
   const vJetzt = verbrauch(pr.jetzt), jetztGenau = vJetzt - defizit;
   const a = r50(verbrauch(start)), b = r50(jetztGenau), c = r50(verbrauch(ziel) - ESSEN_SPAR);

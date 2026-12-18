@@ -145,7 +145,10 @@ def mit_startgewicht(cfg: dict) -> dict:
     cfg = {**cfg, "start_gewicht_kg": float(kg)} if kg and cfg.get("start_datum") else cfg
     # Körpergröße (Secret GROESSE_CM) für das Normalgewicht laut BMI in der Prognose; nicht im öffentlichen Quelltext
     cm = os.environ.get("GROESSE_CM", "").strip().replace(",", ".")
-    return {**cfg, "groesse_cm": float(cm)} if cm else cfg
+    cfg = {**cfg, "groesse_cm": float(cm)} if cm else cfg
+    # Geburtsdatum (Secret GEBURTSDATUM, JJJJ-MM-TT) für das Alter in der kcal-Schätzung; nicht im öffentlichen Quelltext
+    geb = os.environ.get("GEBURTSDATUM", "").strip()
+    return {**cfg, "geburtsdatum": geb} if geb else cfg
 
 
 # ---------- Verschlüsselung für die App (AES-GCM, Schlüssel aus Passwort) ----------

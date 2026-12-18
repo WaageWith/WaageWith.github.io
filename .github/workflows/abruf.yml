@@ -43,6 +43,7 @@ jobs:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
           START_GEWICHT_KG: ${{ secrets.START_GEWICHT_KG }}
           GROESSE_CM: ${{ secrets.GROESSE_CM }}
+          GEBURTSDATUM: ${{ secrets.GEBURTSDATUM }}
         run: python scripts/withings.py fetch
 
       # Läuft auch bei Fehlern, damit ein erneuerter Withings-Zugang nie verloren geht.
