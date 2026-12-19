@@ -190,8 +190,8 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .legend .l-band { width: 14px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
 /* Zusätzliche Auswertungen nur am PC (seit 18.12.2026): links das Diagramm wie am Handy, rechts die erweiterte Kopie */
 .paar { display: contents; }
-@media (max-width: 767px) { .nur-pc { display: none; } }
-@media (min-width: 1360px) { .paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
+@media (max-width: 767px), (pointer: coarse) { .nur-pc { display: none; } } /* pointer: coarse = Handy/Tablet, auch quer gehalten (832 px breit) */
+@media (min-width: 1360px) and (not (pointer: coarse)) { .paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
 .seg.zwei { grid-template-columns: repeat(2, auto); }
 .seg.zwei button { padding: 0.25rem 0.7rem; font-size: 0.8125rem; }
 .ww-regler { display: flex; align-items: center; gap: 0.9rem; font-size: 0.9375rem; }
@@ -217,6 +217,10 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .ess-ziel { background: var(--good); }
 .ess-rest, .legend .l-sq.ess-rest { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 1.5px dashed var(--accent); box-sizing: border-box; }
 .legend .l-sq.ess-rest { width: 11px; height: 11px; }
+.ess .ess-bahn .ess-plus { border-left: 1.5px solid var(--panel); }
+.ess .ess-tab { grid-column: 1 / -1; margin-top: -1rem; }
+.ess .ess-tab svg { display: block; }
+.ess-plus, .legend .l-sq.ess-plus { background: var(--good-ink); }
 /* Kalender der Wiegetage (nur PC) */
 .kal { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 1.75rem; }
 .kal h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
@@ -441,9 +445,9 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card nur-pc" id="schritte">
     <div class="card-head barhead"><h2>Mehr Schritte: kcal pro Tag für Normalgewicht</h2>
-      <div class="legend"><span><i class="l-sq prog"></i>ohne mehr Schritte</span><span><i class="l-sq"></i>zusätzlich durch Schritte</span></div>
+      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><span><i class="l-sq ess-rest"></i>Defizit (Rest bis zum Verbrauch)</span><span><i class="l-sq"></i>für Normalgewicht</span><span><i class="l-sq ess-plus"></i>je +2.000 Schritte</span></div>
     </div>
-    <div class="chart" id="chart-schritte"></div>
+    <div class="ess tnum" id="ess-schritte"></div>
     <p class="prog-note" id="schritte-note"></p>
   </section>
 
@@ -1395,8 +1399,8 @@ function progVerlauf(box, { verlauf: rows }, dom) {
 
 /* ---------- Zusätzliche Auswertungen, nur PC (seit 18.12.2026) ---------- */
 // Gewicht und Abnahme pro Monat stehen am PC links unverändert wie am Handy, rechts daneben eine erweiterte Kopie.
-// Darunter „Was wäre wenn“ und „Treffsicherheit der Prognose“. Unter 768 px ist alles davon ausgeblendet (.nur-pc).
-const amHandy = () => matchMedia('(max-width: 767px)').matches;
+// Darunter „Was wäre wenn“ und „Treffsicherheit der Prognose“. Unter 768 px und auf Touch-Geräten (Handy quer) ist alles davon ausgeblendet (.nur-pc).
+const amHandy = () => matchMedia('(max-width: 767px), (pointer: coarse)').matches;
 
 // --- Gewicht mit Trend und normaler Schwankung ---
 // Trend am Tag t = Endpunkt der Trendlinie der letzten 28 Tage (wie „Pro Woche“ und Prognose),
@@ -1598,6 +1602,15 @@ function alterAm(t) {
   const g = new Date(cfg.geburtsdatum + 'T00:00:00Z'), d = new Date(t);
   return d.getUTCFullYear() - g.getUTCFullYear() - (d.getUTCMonth() * 100 + d.getUTCDate() < g.getUTCMonth() * 100 + g.getUTCDate() ? 1 : 0);
 }
+const essDiff = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + nf(0).format(Math.abs(v));
+// Eine Zeile der kcal-Karten: Beschriftung, Balken aus Teilen [kcal, Klasse], Wert mit Zusatz darunter
+function essZeile(max, titel, sub, kcal, unten, teile) {
+  const t = el('div'); t.append(el('b', null, titel), el('span', null, sub));
+  const bahn = el('div', 'ess-bahn');
+  for (const [v, cls] of teile) if (v > 0) { const n = el('i', cls); n.style.width = v / max * 100 + '%'; bahn.append(n); }
+  const w = el('div', 'ess-v'), z = el('b', null, 'ca. ' + nf(0).format(kcal)); z.append(el('small', null, 'kcal')); w.append(z, el('span', null, unten));
+  return [t, bahn, w];
+}
 function drawEssen({ pr, art, lastT }) {
   const cm = Number(cfg.groesse_cm), start = Number(cfg.start_gewicht_kg), alter = alterAm(lastT);
   $('essen').hidden = $('schritte').hidden = !(cm > 100 && start > 0 && alter > 0);
@@ -1608,14 +1621,8 @@ function drawEssen({ pr, art, lastT }) {
   const vJetzt = verbrauch(pr.jetzt), jetztGenau = vJetzt - defizit;
   const a = r10(beimStart), b = r10(jetztGenau), c = r10(verbrauch(ziel));
   const max = Math.max(a, b, c, vJetzt);
-  const diff = (v, zu) => (v === 0 ? `wie ${zu}` : `${v > 0 ? '+' : '−'}${k(Math.abs(v))} kcal gegenüber ${zu}`);
-  const zeile = (titel, sub, kcal, cls, unten, rest = 0) => {
-    const t = el('div'); t.append(el('b', null, titel), el('span', null, sub));
-    const bahn = el('div', 'ess-bahn'), bar = el('i', cls); bar.style.width = kcal / max * 100 + '%'; bahn.append(bar);
-    if (rest > 0) { const n = el('i', 'ess-rest'); n.style.width = rest / max * 100 + '%'; bahn.append(n); }
-    const v = el('div', 'ess-v'), z = el('b', null, 'ca. ' + k(kcal)); z.append(el('small', null, 'kcal')); v.append(z, el('span', null, unten));
-    return [t, bahn, v];
-  };
+  const diff = (v, zu) => `${essDiff(v)} kcal gegenüber ${zu}`;
+  const zeile = (titel, sub, kcal, cls, unten, rest = 0) => essZeile(max, titel, sub, kcal, unten, [[kcal, cls], [rest, 'ess-rest']]);
   $('ess').replaceChildren(
     ...zeile('Startgewicht', `${kg1(start)} kg gehalten`, a, 'ess-start', '\u00a0'),
     ...zeile('Jetzt', `${kg1(pr.jetzt)} kg, Ø ${art.wochen} Wochen`, b, 'ess-jetzt', diff(b - a, 'Start'), Math.max(0, vJetzt - b)),
@@ -1623,38 +1630,36 @@ function drawEssen({ pr, art, lastT }) {
   );
   $('ess-note').textContent = 'Geschätzt aus Gewicht, Größe und Alter bei wenig Bewegung, kann um etwa 15 % abweichen. Gemessen ist nur das Defizit '
     + `(${defizit >= 0 ? 'jetzt' : 'jetzt Überschuss'} ca. ${k(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag). Alle Karten rechnen gleich: pro kg weniger verbraucht sie ca. ${nf(0).format(EPS)} kcal/Tag weniger.`;
-  drawSchritte({ ziel, cm, basis: c, jetzt: b });
+  drawSchritte({ ziel, cm, start, beimStart: a, basis: c, jetzt: b, vJetzt, max, pr, art });
 }
 
 // --- Mehr Schritte: Wie viel dürfte sie dauerhaft essen und langfristig trotzdem beim Normalgewicht ankommen? ---
 // Gerechnet beim Zielgewicht, weil dort der Dauerzustand ist (ein leichterer Körper verbraucht je Schritt weniger).
 // kcal je 1.000 Schritte = Strecke (Schrittlänge 41 % der Größe) × 0,55 kcal je kg und km (zusätzlich zum Ruheverbrauch,
 // ruhiges Gehen) × Zielgewicht, davon 15 % ab, weil der Körper einen Teil anderswo wieder einspart. Gehzeit: ca. 100 Schritte pro Minute.
-function drawSchritte({ ziel, cm, basis, jetzt }) {
-  const box = $('chart-schritte'), k = (v) => nf(0).format(v);
-  box.replaceChildren();
-  const je1000 = 0.41 * cm / 100 * 0.55 * ziel * 0.85;
-  const rows = d3.range(0, 11).map((t) => ({ t, mehr: Math.round(t * je1000 / 10) * 10 }));
-  const W = Math.max(280, box.clientWidth), plotH = 240, top = 22, unten = top + plotH;
-  const y = d3.scaleLinear([0, Math.max(jetzt, basis + rows[10].mehr) * 1.03], [unten, top]);
-  const yLab = unten + 20, ySep = yLab + 14, zeilen = [['MEHR KCAL PRO TAG', (r) => (r.t ? '+' + k(r.mehr) : '–')], ['GEHZEIT PRO TAG, CA. MINUTEN', (r) => (r.t ? '+' + r.t * 10 : '–')]];
-  const H = ySep + zeilen.length * 52 + 4;
-  box.style.minHeight = H + 'px';
-  const x = d3.scaleBand(rows.map((r) => r.t), [0, W]).paddingInner(0.3).paddingOuter(0.25);
-  const bw = Math.min(56, x.bandwidth()), cx = (r) => x(r.t) + x.bandwidth() / 2;
-  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'kcal pro Tag für Normalgewicht bei mehr Schritten');
-  const text = (cls, yy, f) => svg.append('g').selectAll('text').data(rows).join('text').attr('class', cls).style('font-size', '13px').attr('text-anchor', 'middle').attr('x', cx).attr('y', yy).text(f);
-  svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => cx(r) - bw / 2).attr('width', bw).attr('y', y(basis)).attr('height', y(0) - y(basis)).style('fill', 'var(--good-soft)');
-  svg.append('g').selectAll('rect').data(rows.filter((r) => r.mehr)).join('rect').attr('x', (r) => cx(r) - bw / 2).attr('width', bw).attr('y', (r) => y(basis + r.mehr)).attr('height', (r) => y(basis) - y(basis + r.mehr)).style('fill', 'var(--good)');
-  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--line)').attr('stroke-width', 1.5);
-  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(jetzt)).attr('y2', y(jetzt)).style('stroke', 'var(--accent)').attr('stroke-width', 2).attr('stroke-dasharray', '7 5');
-  halo(svg.append('text').attr('class', 'barlabel').attr('x', 0).attr('y', y(jetzt) - 7).style('fill', 'var(--accent)')).text(`isst sie jetzt: ca. ${k(jetzt)} kcal`);
-  halo(text('barlabel', (r) => y(basis + r.mehr) - 6, (r) => k(basis + r.mehr)));
-  text('tick', yLab, (r) => (r.t ? `+${k(r.t * 1000)}` : 'wie jetzt')).style('fill', 'var(--fg)');
-  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', ySep).attr('y2', ySep).style('stroke', 'var(--line)');
-  zeilen.forEach(([cap, f], i) => {
-    svg.append('text').attr('class', 'kcalcap').attr('x', 0).attr('y', ySep + 24 + i * 52).text(cap);
-    text('kcalv', ySep + 46 + i * 52, f);
+function drawSchritte({ ziel, cm, start, beimStart, basis, jetzt, vJetzt, max, pr, art }) {
+  const k = (v) => nf(0).format(v), je1000 = 0.41 * cm / 100 * 0.55 * ziel * 0.85;
+  // Ein grüner Balken: Grundwert, dann je 2.000 Schritte ein Abschnitt; Linien führen von jedem Abschnittsende zur Spalte darunter
+  const stufen = [0, 2, 4, 6, 8, 10].map((t) => ({ t, kcal: basis + Math.round(t * je1000 / 10) * 10 })), voll = stufen[stufen.length - 1].kcal;
+  const gruen = essZeile(max, 'Für Normalgewicht', `${kg1(ziel)} kg (BMI 25), dauerhaft`, basis, 'je nach Schritten', [[basis, 'ess-ziel'], ...stufen.slice(1).map((s, i) => [s.kcal - stufen[i].kcal, 'ess-plus'])]);
+  gruen[2].firstChild.firstChild.textContent = `${k(basis)}–${k(voll)}`;
+  const box = $('ess-schritte'), tab = el('div', 'ess-tab');
+  box.replaceChildren(
+    ...essZeile(max, 'Startgewicht', `${kg1(start)} kg gehalten`, beimStart, '\u00a0', [[beimStart, 'ess-start']]),
+    ...essZeile(max, 'Jetzt', `${kg1(pr.jetzt)} kg, Ø ${art.wochen} Wochen`, jetzt, `${essDiff(jetzt - beimStart)} kcal gegenüber Start`, [[jetzt, 'ess-jetzt'], [vJetzt - jetzt, 'ess-rest']]),
+    ...gruen, tab);
+  const W = box.clientWidth, b = gruen[1].getBoundingClientRect(), links = b.left - box.getBoundingClientRect().left, sp = (W - links) / stufen.length;
+  const zeilen = [['Schritte mehr pro Tag', (s) => (s.t ? '+' + k(s.t * 1000) : 'wie jetzt'), 700], ['Gehzeit mehr, ca. Minuten', (s) => (s.t ? '+' + s.t * 10 : '–'), 500],
+    ['kcal pro Tag', (s) => k(s.kcal), 800], ['gegenüber jetzt', (s) => essDiff(s.kcal - jetzt), 500], ['gegenüber Start', (s) => essDiff(s.kcal - beimStart), 500]];
+  const oben = 58, H = oben + (zeilen.length - 1) * 26 + 10, cx = (s, i) => links + sp * (i + 0.5);
+  const svg = d3.select(tab).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'kcal pro Tag für Normalgewicht je nach Schritten');
+  svg.append('g').selectAll('path').data(stufen).join('path').attr('d', (s, i) => { const x = links + s.kcal / max * b.width - 0.75; return `M${x},2V8L${cx(s, i)},34V40`; })
+    .style('fill', 'none').style('stroke', 'var(--good-ink)').attr('stroke-width', 1.25).style('opacity', 0.7);
+  zeilen.forEach(([cap, f, dick], z) => {
+    const y = oben + z * 26, gross = dick === 800;
+    svg.append('text').attr('class', 'tick').attr('x', 0).attr('y', y).text(cap);
+    svg.append('g').selectAll('text').data(stufen).join('text').attr('class', 'tick').attr('x', cx).attr('y', y).attr('text-anchor', 'middle')
+      .style('fill', gross ? 'var(--good-ink)' : 'var(--fg)').style('font-weight', dick).style('font-size', gross ? '17px' : '14px').text(f);
   });
   $('schritte-note').textContent = `Schritte pro Tag zusätzlich zu jetzt, dauerhaft. Je 1.000 Schritte ca. ${k(Math.round(je1000))} kcal, gerechnet beim Zielgewicht ${kg1(ziel)} kg.`
     + (jetzt > basis ? ` Ohne weniger zu essen wären ca. +${k(Math.round((jetzt - basis) / je1000) * 1000)} Schritte pro Tag nötig.` : '');
