@@ -217,7 +217,7 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .ess-ziel { background: var(--good); }
 .ess-rest, .legend .l-sq.ess-rest { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 1.5px dashed var(--accent); box-sizing: border-box; }
 .legend .l-sq.ess-rest { width: 11px; height: 11px; }
-.ess .ess-bahn .ess-plus { border-left: 1.5px solid var(--panel); }
+.ess .ess-bahn .ess-plus { border-left: 1px solid var(--panel); }
 .ess .ess-tab { grid-column: 1 / -1; margin-top: -1rem; }
 .ess .ess-tab svg { display: block; }
 .ess-plus, .legend .l-sq.ess-plus { background: var(--good-ink); }
@@ -445,7 +445,7 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card nur-pc" id="schritte">
     <div class="card-head barhead"><h2>Mehr Schritte: kcal pro Tag für Normalgewicht</h2>
-      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><span><i class="l-sq ess-rest"></i>Defizit (Rest bis zum Verbrauch)</span><span><i class="l-sq"></i>für Normalgewicht</span><span><i class="l-sq ess-plus"></i>je +2.000 Schritte</span></div>
+      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><span><i class="l-sq ess-rest"></i>Defizit (Rest bis zum Verbrauch)</span><span><i class="l-sq"></i>für Normalgewicht</span><span><i class="l-sq ess-plus"></i>je +1.000 Schritte</span></div>
     </div>
     <div class="ess tnum" id="ess-schritte"></div>
     <p class="prog-note" id="schritte-note"></p>
@@ -1639,8 +1639,8 @@ function drawEssen({ pr, art, lastT }) {
 // ruhiges Gehen) × Zielgewicht, davon 15 % ab, weil der Körper einen Teil anderswo wieder einspart. Gehzeit: ca. 100 Schritte pro Minute.
 function drawSchritte({ ziel, cm, start, beimStart, basis, jetzt, vJetzt, max, pr, art }) {
   const k = (v) => nf(0).format(v), je1000 = 0.41 * cm / 100 * 0.55 * ziel * 0.85;
-  // Ein grüner Balken: Grundwert, dann je 2.000 Schritte ein Abschnitt; Linien führen von jedem Abschnittsende zur Spalte darunter
-  const stufen = [0, 2, 4, 6, 8, 10].map((t) => ({ t, kcal: basis + Math.round(t * je1000 / 10) * 10 })), voll = stufen[stufen.length - 1].kcal;
+  // Ein grüner Balken: Grundwert, dann je 1.000 Schritte ein Abschnitt; Linien führen von jedem Abschnittsende zur Spalte darunter
+  const stufen = [0, 1, 2, 3, 4, 5].map((t) => ({ t, kcal: basis + Math.round(t * je1000 / 10) * 10 })), voll = stufen[stufen.length - 1].kcal;
   const gruen = essZeile(max, 'Für Normalgewicht', `${kg1(ziel)} kg (BMI 25), dauerhaft`, basis, 'je nach Schritten', [[basis, 'ess-ziel'], ...stufen.slice(1).map((s, i) => [s.kcal - stufen[i].kcal, 'ess-plus'])]);
   gruen[2].firstChild.firstChild.textContent = `${k(basis)}–${k(voll)}`;
   const box = $('ess-schritte'), tab = el('div', 'ess-tab');
