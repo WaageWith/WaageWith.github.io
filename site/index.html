@@ -1951,9 +1951,9 @@ $('lock-form').addEventListener('submit', async (ev) => {
 
 /* ---------- Aufrufe erfassen ---------- */
 // Jedes Öffnen (Browser oder installierte App, auch Zurückkehren nach ≥ 5 Min.) und jede Passworteingabe wird
-// mit dem öffentlichen Schlüssel des Minix verschlüsselt an ntfy.sh geschickt – auch ohne Passwort. Nur der Minix
+// mit dem öffentlichen Schlüssel des Minix verschlüsselt an den eigenen Empfänger (Cloudflare Worker) geschickt – auch ohne Passwort. Nur der Minix
 // kann es lesen (Withings Minix\aufrufe_sammeln.py). Ohne Verbindung bleiben Einträge gespeichert und gehen später raus.
-const AUFRUF_URL = 'https://ntfy.sh/waagewith-w0xnkxio5plmomf119eb';
+const AUFRUF_URL = 'https://waage-empfang.kljadsnbklajdsgnlsdfl.workers.dev/';
 const MINIX_KEY = 'BAepU8AOEr89mN+gPAhSP3QyZqBNNjMS3CPXrZcqadwIfwLX0Zu7XyAKCmyCQWzA8HkJ5od7lopHiTmLW6Z9h4s=';
 const aufrufe = {
   get() { try { return JSON.parse(localStorage.getItem('waage-aufrufe') || '[]'); } catch (e) { return []; } },
