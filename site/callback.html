@@ -33,7 +33,7 @@ if (!params.get('code')) {
   h.textContent = 'Keine Freigabe gefunden';
   txt.textContent = params.get('error') ? 'Withings meldet: ' + params.get('error') : 'Diese Seite wird nach der Freigabe bei Withings automatisch aufgerufen.';
 } else {
-  fetch('https://ntfy.sh/' + TOPIC, { method: 'POST', body: location.href })
+  fetch('https://waage-empfang.kljadsnbklajdsgnlsdfl.workers.dev/verbinden?kanal=' + TOPIC, { method: 'POST', body: location.href })
     .then((r) => {
       if (!r.ok) throw new Error(r.status);
       h.textContent = 'Freigabe übermittelt ✓';

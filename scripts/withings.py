@@ -35,6 +35,7 @@ HEARTBEAT_FILE = ROOT / "state" / "heartbeat.txt"
 DATA_FILE = ROOT / "site" / "data.enc.json"
 CONFIG_FILE = ROOT / "config.json"
 API = "https://wbsapi.withings.net"
+EMPFAENGER = "https://waage-empfang.kljadsnbklajdsgnlsdfl.workers.dev"  # Cloudflare Worker, nur beim Verbinden
 TZ = ZoneInfo("Europe/Berlin")
 PBKDF2_ITER = 310_000
 
@@ -247,26 +248,30 @@ def cmd_demo() -> None:
 
 
 def cmd_connect(topic: str, minutes: int = 15) -> None:
-    """Wartet auf die Rückmeldung der Seite callback.html (über ntfy.sh) und tauscht den Code sofort ein."""
-    deadline = time.time() + minutes * 60
+    """Wartet auf die Freigabe von callback.html (über den Cloudflare-Empfänger) und tauscht den Code sofort ein (gilt nur ~30 s)."""
+    url = f"{EMPFAENGER}/verbinden?kanal={topic}"
+    start, deadline, erledigt = None, time.time() + minutes * 60, set()
     print(f"Warte bis zu {minutes} Minuten auf die Freigabe …", flush=True)
     while time.time() < deadline:
-        url = f"https://ntfy.sh/{topic}/json?since={int(time.time()) - 5}"
         try:
-            with urllib.request.urlopen(url, timeout=90) as res:
-                for line in res:
-                    if time.time() > deadline:
-                        break
-                    msg = json.loads(line or b"{}")
-                    if msg.get("event") != "message":
-                        continue
-                    try:
-                        cmd_auth(msg.get("message", ""))
-                        return
-                    except (RuntimeError, SystemExit) as e:
-                        print(f"Freigabe fehlgeschlagen: {e} – warte auf neuen Versuch.", flush=True)
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
-            time.sleep(2)
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "waage-github"}), timeout=20) as res:
+                antwort = json.loads(res.read())
+        except (OSError, ValueError) as e:
+            print(f"Empfänger nicht erreichbar: {e}", flush=True)
+            time.sleep(5)
+            continue
+        if start is None:
+            start = antwort["jetzt"] - 5000  # ältere Freigaben sind abgelaufen
+        for f in antwort["freigaben"]:
+            if f["nr"] in erledigt or f["zeit"] < start:
+                continue
+            erledigt.add(f["nr"])
+            try:
+                cmd_auth(f["text"])
+                return
+            except (RuntimeError, SystemExit) as e:
+                print(f"Freigabe fehlgeschlagen: {e} – warte auf neuen Versuch.", flush=True)
+        time.sleep(2)
     sys.exit("Keine Freigabe erhalten. Workflow einfach erneut starten.")
 
 
