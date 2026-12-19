@@ -1695,7 +1695,7 @@ function drawEssen({ pr, art, lastT }) {
   if (rest && rest.clientWidth > 62) rest.textContent = defText;
   // Langfristiges Gewicht, wenn sie isst wie jetzt und die gewählte Bewegung dazukommt (gleiche Rechnung wie drawMehr)
   const lang = EPS * pr.end / (EPS + (plusSchritte + plusSchwimm) / ziel), feld = $('mw-gewicht').children;
-  feld[1].replaceChildren(`ca. ${kg0(lang)}`, el('small', null, 'kg'));
+  feld[1].replaceChildren(`ca. ${kg1(lang)}`, el('small', null, 'kg'));
   feld[2].textContent = ['Essen wie jetzt', w.schritte && 'Schritte', w.mal && 'Schwimmen'].filter(Boolean).join(' + ');
   feld[3].textContent = w.schritte || w.mal ? `${kg1(pr.end - lang)} kg weniger durch die Bewegung` : 'ohne mehr Bewegung';
   $('ess-note').textContent = 'Geschätzt aus Gewicht, Größe und Alter bei wenig Bewegung, kann um etwa 15 % abweichen. Gemessen ist nur das Defizit '
