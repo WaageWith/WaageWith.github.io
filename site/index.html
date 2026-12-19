@@ -223,6 +223,10 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .legend [hidden] { display: none; }
 .ess-schalter { display: inline-flex; align-items: center; cursor: pointer; }
 .ess-schalter input { margin: 0 0.4rem 0 0; accent-color: var(--accent); cursor: pointer; }
+.ess .ess-bahn .ess-rest { display: grid; place-items: center; font-style: normal; font-size: 0.875rem; font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; }
+.mehr-box { display: flex; align-items: flex-end; gap: 1.5rem; margin-top: 1.1rem; }
+.mehr-box .mehr-wahl { flex: 1; min-width: 0; margin-top: 0; }
+#mw-gewicht { flex: none; box-sizing: border-box; width: 18rem; }
 .mehr-wahl { display: grid; grid-template-columns: auto auto 4.5rem minmax(0, 36rem); justify-content: start; align-items: center; gap: 0.6rem 0.75rem; margin-top: 1.1rem; font-size: 0.875rem; }
 .mehr-wahl b { font-weight: 600; grid-column: 1 / -1; }
 .mehr-wahl > div { display: contents; }
@@ -230,6 +234,7 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .mw-knoepfe { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 .mehr-wahl i { display: block; height: 28px; border-radius: 4px; } /* Vergleichsbalken: eigener, größerer Maßstab, beide gleich */
 .mehr-wahl [hidden] { display: none; }
+@media (max-width: 1359px) { .mehr-box { flex-direction: column; align-items: stretch; } }
 @media (max-width: 1000px) { .mehr-wahl i { grid-column: 1 / -1; } }
 .mehr-wahl > div > span { width: 10.5rem; color: var(--muted); }
 .mehr-wahl .seg { display: inline-flex; }
@@ -454,14 +459,17 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card nur-pc" id="essen">
     <div class="card-head barhead"><div class="wt-top"><h2>Gegessene kcal pro Tag, geschätzt</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
-      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><label class="ess-schalter"><input type="checkbox" id="ess-defizit" checked><i class="l-sq ess-rest"></i>Defizit (Rest bis zum Verbrauch)</label><span id="leg-schritte" hidden><i class="l-sq ess-schritt"></i><span></span></span><span id="leg-schwimm" hidden><i class="l-sq ess-schwimm"></i><span></span></span></div>
+      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><label class="ess-schalter"><input type="checkbox" id="ess-defizit" checked><i class="l-sq ess-rest"></i><span id="leg-defizit">Defizit</span></label><span id="leg-schritte" hidden><i class="l-sq ess-schritt"></i><span></span></span><span id="leg-schwimm" hidden><i class="l-sq ess-schwimm"></i><span></span></span></div>
     </div>
     <div class="ess tnum" id="ess"></div>
+    <div class="mehr-box">
     <div class="mehr-wahl" id="mehr-wahl">
-      <b>Für Normalgewicht, anders als jetzt:</b>
+      <b>Mehr Bewegung als jetzt:</b>
       <div><span>Mehr Schritte pro Tag</span><div class="mw-knoepfe"><div class="seg zwei" role="group" aria-label="Mehr Schritte pro Tag"><button type="button" data-schritte="0">wie jetzt</button><button type="button" data-schritte="1">+1.000</button><button type="button" data-schritte="2">+2.000</button><button type="button" data-schritte="3">+3.000</button><button type="button" data-schritte="4">+4.000</button><button type="button" data-schritte="5">+5.000</button></div></div><em id="mw-schritte"></em><i id="mb-schritte" class="ess-schritt"></i></div>
       <div><span>Schwimmen, je 45 Min.</span><div class="mw-knoepfe"><div class="seg zwei" role="group" aria-label="Schwimmen pro Woche"><button type="button" data-mal="0">nein</button><button type="button" data-mal="1">1× pro Woche</button><button type="button" data-mal="2">2×</button><button type="button" data-mal="3">3×</button></div>
         <div class="seg zwei" role="group" aria-label="Schwimmen, Zeitraum"><button type="button" data-sommer="0">ganzjährig</button><button type="button" data-sommer="1">nur Sommer</button></div></div><em id="mw-schwimm"></em><i id="mb-schwimm" class="ess-schwimm"></i></div>
+    </div>
+    <div class="prog-stat" id="mw-gewicht"><div class="lbl">Langfristiges Gewicht</div><div class="v"></div><div class="s"></div><div class="s"></div></div>
     </div>
     <p class="prog-note" id="ess-note"></p>
   </section>
@@ -1681,6 +1689,15 @@ function drawEssen({ pr, art, lastT }) {
     ...essZeile(max, 'Für Normalgewicht', `${kg1(ziel)} kg (BMI 25), dauerhaft`, mitMehr, diff(mitMehr - b, 'jetzt'),
       [[verbrauch(ziel), 'ess-ziel'], [plusSchritte, 'ess-schritt'], [plusSchwimm, 'ess-schwimm']]),
   );
+  // Defizit in kcal: in der Legende und im gestrichelten Teil (dort nur, wenn es hineinpasst)
+  const defText = `${k(Math.abs(r10(defizit)))} kcal`, rest = document.querySelector('#ess .ess-rest');
+  $('leg-defizit').textContent = defizit > 0 ? `Defizit: isst ca. ${defText} weniger, als sie verbraucht` : 'Defizit: zurzeit keins';
+  if (rest && rest.clientWidth > 62) rest.textContent = defText;
+  // Langfristiges Gewicht, wenn sie isst wie jetzt und die gewählte Bewegung dazukommt (gleiche Rechnung wie drawMehr)
+  const lang = EPS * pr.end / (EPS + (plusSchritte + plusSchwimm) / ziel), feld = $('mw-gewicht').children;
+  feld[1].replaceChildren(`ca. ${kg0(lang)}`, el('small', null, 'kg'));
+  feld[2].textContent = ['Essen wie jetzt', w.schritte && 'Schritte', w.mal && 'Schwimmen'].filter(Boolean).join(' + ');
+  feld[3].textContent = w.schritte || w.mal ? `${kg1(pr.end - lang)} kg weniger durch die Bewegung` : 'ohne mehr Bewegung';
   $('ess-note').textContent = 'Geschätzt aus Gewicht, Größe und Alter bei wenig Bewegung, kann um etwa 15 % abweichen. Gemessen ist nur das Defizit '
     + `(${defizit >= 0 ? 'jetzt' : 'jetzt Überschuss'} ca. ${k(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag). Alle Karten rechnen gleich: pro kg weniger verbraucht sie ca. ${nf(0).format(EPS)} kcal/Tag weniger.`
     + (w.schritte || w.mal ? ' Schritte und Schwimmen sind zur Hälfte gerechnet wie in den Karten darunter, aber beim Zielgewicht. Dort verbraucht Bewegung weniger als beim jetzigen Gewicht. Die Balken neben der Auswahl sind vergrößert.' : '');
