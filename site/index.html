@@ -420,7 +420,7 @@ html { -webkit-text-size-adjust: 100%; }
       <div class="card-head barhead"><div class="wt-top"><h2>Was wäre wenn: weniger kcal pro Tag</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
         <div class="legend"><span><i class="l-line"></i>7-Tage-Schnitt</span><span><i class="l-dash"></i>mit weniger kcal</span><span><i class="l-dash grau"></i>ohne Änderung</span></div>
       </div>
-      <label class="ww-regler"><span>Weniger pro Tag</span><input type="range" id="ww-kcal" min="0" max="700" step="50" value="200"><b id="ww-wert"></b></label>
+      <label class="ww-regler"><span>Weniger pro Tag</span><input type="range" id="ww-kcal" min="0" max="700" step="10" value="200"><b id="ww-wert"></b></label>
       <div class="prog-stats" id="ww-stats"></div>
       <div class="chart" id="chart-waswenn"></div>
       <p class="prog-note" id="ww-note"></p>
@@ -1564,7 +1564,7 @@ function drawWasWenn({ pr, art, lastT }) {
   const W = Math.max(280, box.clientWidth), H = 300, m = { l: 50, r: 8, t: 22, b: 26 }, bis = lastT + WW_TAGE * DAY;
   box.style.minHeight = H + 'px';
   // Feste Achse (bis zum größten Wert des Reglers), damit sie beim Schieben nicht springt
-  const tief = progKurve({ ...pr, end: pr.end - Number($('ww-kcal').max) / EPS }, WW_TAGE);
+  const tief = pr.end - Number($('ww-kcal').max) / EPS; // Endgewicht bei vollem Regler
   const y = d3.scaleLinear([tief - 1, Math.max(d3.max(pts, (p) => p.w), progKurve(pr, WW_TAGE)) + 1], [H - m.b, m.t]).nice();
   const x = d3.scaleUtc([pts[0].t, bis], [m.l, W - m.r]);
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gewicht bei weniger kcal pro Tag');
@@ -1573,11 +1573,18 @@ function drawWasWenn({ pr, art, lastT }) {
   svg.append('path').datum(mess).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5);
   const tage = d3.range(0, WW_TAGE + 1, 5);
   const kurve = (p, farbe) => svg.append('path').datum(tage).attr('d', d3.line((k) => x(lastT + k * DAY), (k) => y(progKurve(p, k)))).style('fill', 'none').style('stroke', farbe).attr('stroke-width', 2.5).attr('stroke-dasharray', '7 5');
-  const ende = (p, farbe, dy) => halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', y(progKurve(p, WW_TAGE)) + dy).attr('text-anchor', 'end').style('fill', farbe)).text(`ca. ${kg0(progKurve(p, WW_TAGE))} kg`);
+  const fMonKurz = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const ende = (p, farbe, dy) => halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', y(progKurve(p, WW_TAGE)) + dy).attr('text-anchor', 'end').style('fill', farbe)).text(`${fMonKurz.format(new Date(bis))}: ca. ${kg0(progKurve(p, WW_TAGE))} kg`);
+  // Endgewicht als gepunktete Linie (wie in der Prognose): Das Diagramm endet nach 2 Jahren, die Kurve sinkt danach noch weiter
+  const farbeEnd = kcal ? 'var(--accent)' : 'var(--muted)';
+  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r).attr('y1', y(neu.end)).attr('y2', y(neu.end)).style('stroke', farbeEnd).attr('stroke-width', 1.5).attr('stroke-dasharray', '2 4');
+  halo(svg.append('text').attr('class', 'endlabel').attr('x', x(lastT) + 8).attr('y', y(neu.end) - 7).style('fill', farbeEnd)).text(`Endgewicht ca. ${kg0(neu.end)} kg`);
   kurve(pr, 'var(--mark)');
   if (kcal) kurve(neu, 'var(--accent)');
-  ende(pr, 'var(--muted)', -10);
-  if (kcal) ende(neu, 'var(--accent)', 20);
+  ende(pr, 'var(--muted)', -15);
+  // Beschriftung unter der Kurve; läge sie auf der gepunkteten Linie, rutscht sie darunter
+  const frei = y(neu.end) - y(progKurve(neu, WW_TAGE));
+  if (kcal) ende(neu, 'var(--accent)', frei > 4 && frei < 25 ? frei + 18 : 20);
   const monate = d3.utcMonth.range(d3.utcMonth.ceil(new Date(lastT + DAY)), new Date(bis + 1));
   progHover(svg, box, W, H, m, x, 'var(--accent)', (t) => {
     if (t <= lastT) {
