@@ -225,6 +225,9 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .mehr-wahl > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .mehr-wahl > div > span { width: 10.5rem; color: var(--muted); }
 .mehr-wahl .seg { display: inline-flex; }
+.mehr-wahl em { font-style: normal; font-weight: 700; font-size: 0.9375rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#mw-schritte { color: #a85208; }
+#mw-schwimm { color: #7a3fc4; }
 .mehr-wahl .seg button:disabled { opacity: 0.45; cursor: default; }
 .ess-mehr { grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem; } /* feste Spalten: Balken von Schritte und Schwimmen liegen genau untereinander */
 /* Kalender der Wiegetage (nur PC) */
@@ -448,9 +451,9 @@ html { -webkit-text-size-adjust: 100%; }
     <div class="ess tnum" id="ess"></div>
     <div class="mehr-wahl" id="mehr-wahl">
       <b>Für Normalgewicht, anders als jetzt:</b>
-      <div><span>Mehr Schritte pro Tag</span><div class="seg zwei" role="group" aria-label="Mehr Schritte pro Tag"><button type="button" data-schritte="0">wie jetzt</button><button type="button" data-schritte="1">+1.000</button><button type="button" data-schritte="2">+2.000</button><button type="button" data-schritte="3">+3.000</button><button type="button" data-schritte="4">+4.000</button><button type="button" data-schritte="5">+5.000</button></div></div>
+      <div><span>Mehr Schritte pro Tag</span><div class="seg zwei" role="group" aria-label="Mehr Schritte pro Tag"><button type="button" data-schritte="0">wie jetzt</button><button type="button" data-schritte="1">+1.000</button><button type="button" data-schritte="2">+2.000</button><button type="button" data-schritte="3">+3.000</button><button type="button" data-schritte="4">+4.000</button><button type="button" data-schritte="5">+5.000</button></div><em id="mw-schritte"></em></div>
       <div><span>Schwimmen, je 45 Min.</span><div class="seg zwei" role="group" aria-label="Schwimmen pro Woche"><button type="button" data-mal="0">nein</button><button type="button" data-mal="1">1× pro Woche</button><button type="button" data-mal="2">2×</button><button type="button" data-mal="3">3×</button></div>
-        <div class="seg zwei" role="group" aria-label="Schwimmen, Zeitraum"><button type="button" data-sommer="0">ganzjährig</button><button type="button" data-sommer="1">nur Sommer</button></div></div>
+        <div class="seg zwei" role="group" aria-label="Schwimmen, Zeitraum"><button type="button" data-sommer="0">ganzjährig</button><button type="button" data-sommer="1">nur Sommer</button></div><em id="mw-schwimm"></em></div>
     </div>
     <p class="prog-note" id="ess-note"></p>
   </section>
@@ -1656,7 +1659,8 @@ function drawEssen({ pr, art, lastT }) {
   for (const key of ['schritte', 'mal', 'sommer']) document.querySelectorAll(`#mehr-wahl [data-${key}]`).forEach((n) => {
     n.setAttribute('aria-pressed', String(Number(n.dataset[key]) === w[key])); if (key === 'sommer') n.disabled = !w.mal; });
   for (const [id, v, text] of [['leg-schritte', plusSchritte, 'mehr Schritte'], ['leg-schwimm', plusSchwimm, 'Schwimmen']]) {
-    $(id).hidden = !v; $(id).lastElementChild.textContent = `${text} (+${k(Math.round(v))} kcal)`; }
+    $(id).hidden = !v; $(id).lastElementChild.textContent = `${text} (+${k(Math.round(v))} kcal)`;
+    $(id.replace('leg', 'mw')).textContent = v ? `+${k(Math.round(v))} kcal` : ''; }
   const diff = (v, zu) => `${essDiff(v)} kcal gegenüber ${zu}`;
   const zeile = (titel, sub, kcal, cls, unten, rest = 0) => essZeile(max, titel, sub, kcal, unten, [[kcal, cls], [rest, 'ess-rest']]);
   $('ess').replaceChildren(
