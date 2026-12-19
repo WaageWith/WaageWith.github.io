@@ -191,7 +191,8 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 /* Zusätzliche Auswertungen nur am PC (seit 18.12.2026): links das Diagramm wie am Handy, rechts die erweiterte Kopie */
 .paar { display: contents; }
 @media (max-width: 767px), (pointer: coarse) { .nur-pc { display: none; } } /* pointer: coarse = Handy/Tablet, auch quer gehalten (832 px breit) */
-@media (min-width: 1360px) and (not (pointer: coarse)) { .paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
+@media (min-width: 1360px) and (not (pointer: coarse)) { .paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-self: center; width: min(calc(100vw - 48px), 110rem); }
+  #essen { box-sizing: border-box; align-self: center; width: min(calc(100vw - 48px), 110rem); } } /* kcal-Karte so breit wie zwei Karten nebeneinander */
 .seg.zwei { grid-template-columns: repeat(2, auto); }
 .seg.zwei button { padding: 0.25rem 0.7rem; font-size: 0.8125rem; }
 .ww-regler { display: flex; align-items: center; gap: 0.9rem; font-size: 0.9375rem; }
@@ -229,7 +230,7 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 #mw-schritte { color: #a85208; }
 #mw-schwimm { color: #7a3fc4; }
 .mehr-wahl .seg button:disabled { opacity: 0.45; cursor: default; }
-.ess-mehr { grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem; } /* feste Spalten: Balken von Schritte und Schwimmen liegen genau untereinander */
+.ess-mehr { grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem; } /* feste Spalten: Balken von Schritte und Schwimmen sind gleich lang */
 /* Kalender der Wiegetage (nur PC) */
 .kal { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 1.75rem; }
 .kal h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
@@ -458,6 +459,7 @@ html { -webkit-text-size-adjust: 100%; }
     <p class="prog-note" id="ess-note"></p>
   </section>
 
+  <div class="paar">
   <section class="panel card nur-pc" id="schritte">
     <div class="card-head"><h2>Mehr Schritte: mehr kcal-Verbrauch pro Tag</h2></div>
     <div class="ess ess-mehr tnum" id="ess-schritte"></div>
@@ -468,6 +470,7 @@ html { -webkit-text-size-adjust: 100%; }
     <div class="ess ess-mehr tnum" id="ess-schwimmen"></div>
     <p class="prog-note" id="schwimmen-note"></p>
   </section>
+  </div>
 
   <section class="panel card" id="wtage">
     <div class="card-head barhead"><div class="wt-top"><h2>Ø Veränderung nach Wochentag</h2><label class="wt-ab">ab <input type="date" id="wtage-ab"></label></div>
