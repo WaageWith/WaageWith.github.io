@@ -451,7 +451,7 @@ html { -webkit-text-size-adjust: 100%; }
     <p class="prog-note" id="schritte-note"></p>
   </section>
   <section class="panel card nur-pc" id="schwimmen">
-    <div class="card-head"><h2>Schwimmen: zusätzliche Abnahme, langfristig</h2></div>
+    <div class="card-head"><h2>Schwimmen: mehr kcal-Verbrauch pro Tag</h2></div>
     <div class="ess tnum" id="ess-schwimmen"></div>
     <p class="prog-note" id="schwimmen-note"></p>
   </section>
@@ -1616,11 +1616,11 @@ function alterAm(t) {
 }
 const essDiff = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + nf(0).format(Math.abs(v));
 // Eine Zeile der kcal-Karten: Beschriftung, Balken aus Teilen [kcal, Klasse], Wert mit Zusatz darunter
-function essZeile(max, titel, sub, kcal, unten, teile, wert = nf(0).format(kcal), einheit = 'kcal') {
+function essZeile(max, titel, sub, kcal, unten, teile) {
   const t = el('div'); t.append(el('b', null, titel), el('span', null, sub));
   const bahn = el('div', 'ess-bahn');
   for (const [v, cls] of teile) if (v > 0) { const n = el('i', cls); n.style.width = v / max * 100 + '%'; bahn.append(n); }
-  const w = el('div', 'ess-v'), z = el('b', null, 'ca. ' + wert); z.append(el('small', null, einheit)); w.append(z, el('span', null, unten));
+  const w = el('div', 'ess-v'), z = el('b', null, 'ca. ' + nf(0).format(kcal)); z.append(el('small', null, 'kcal')); w.append(z, el('span', null, unten));
   return [t, bahn, w];
 }
 function drawEssen({ pr, art, lastT }) {
@@ -1685,23 +1685,23 @@ function drawSchritte(werte) {
     + (jetzt > basis ? ` Ohne weniger zu essen wären ca. +${k(Math.round((jetzt - basis) / je1000) * 1000)} Schritte pro Tag nötig.` : '');
 }
 
-// --- Schwimmen: Wie viel kg nimmt sie dadurch zusätzlich ab, wenn sie sonst isst wie jetzt? ---
+// --- Schwimmen: Wie vielen kcal Mehrverbrauch pro Tag entspricht es netto (beim jetzigen Gewicht), und wie viel kg macht das langfristig? ---
 // Ruhiges Schwimmen, 45 Minuten pro Mal mit Pausen: 3,5 kcal je kg und Stunde zusätzlich zum Ruheverbrauch (Brustschwimmen gemütlich
 // wären ohne Pausen ca. 4,3). Davon bleibt die Hälfte: Nach Bewegung im Wasser essen Menschen im Schnitt ca. 80 kcal mehr (Grigg 2023,
 // 8 Studien), und der Körper spart einen Teil anderswo ein (Careau 2021: im Schnitt 28 %). Sommer = 13 Wochen, aufs Jahr verteilt.
 // Gleiche Rechnung wie die Prognose, nur kommt je kg Körpergewicht der Verbrauch fürs Schwimmen dazu (c kcal pro Tag und kg).
 const SCHWIMM = { kcalKgStd: 3.5, std: 0.75, bleibt: 0.5, sommer: 13 / 52 };
-function drawSchwimmen({ pr, art }) {
+function drawSchwimmen({ pr }) {
   const jeKg = SCHWIMM.kcalKgStd * SCHWIMM.std;
   const zeilen = [[2, SCHWIMM.sommer, 'nur Sommer'], [1, 1, 'ganzjährig'], [2, 1, 'ganzjährig'], [3, 1, 'ganzjährig']].map(([mal, anteil, wann]) => {
-    const c = mal * anteil / 7 * jeKg * SCHWIMM.bleibt, end = EPS * pr.end / (EPS + c);
-    const jahr = end + (pr.jetzt - end) * Math.exp(-365 * (EPS + c) / KCAL_KG);
-    return { mal, wann, lang: pr.end - end, jahr: progKurve(pr, 365) - jahr };
+    const c = mal * anteil / 7 * jeKg * SCHWIMM.bleibt;
+    return { mal, wann, kcal: Math.round(c * pr.jetzt / 10) * 10, lang: pr.end - EPS * pr.end / (EPS + c) };
   });
-  const max = d3.max(zeilen, (z) => z.lang);
-  $('ess-schwimmen').replaceChildren(...zeilen.flatMap((z) => essZeile(max, `${z.mal}× pro Woche`, z.wann, z.lang, `nach 12 Monaten ca. ${kg1(z.jahr)} kg`, [[z.lang, 'ess-ziel']], kg1(z.lang), 'kg')));
-  $('schwimmen-note').textContent = `Im Vergleich zu ohne Schwimmen, sonst Essen wie in den letzten ${art.wochen} Wochen. 45 Minuten ruhig mit Pausen, jetzt ca. ${nf(0).format(Math.round(jeKg * pr.jetzt / 10) * 10)} kcal pro Mal. `
-    + 'Davon ist nur die Hälfte gerechnet, weil man nach dem Schwimmen meist mehr isst und der Körper einen Teil anderswo einspart. Das schwankt von Mensch zu Mensch stark.';
+  const max = d3.max(zeilen, (z) => z.kcal);
+  $('ess-schwimmen').replaceChildren(...zeilen.flatMap((z) => essZeile(max, `${z.mal}× pro Woche`, z.wann, z.kcal, `langfristig ca. ${kg1(z.lang)} kg weniger`, [[z.kcal, 'ess-ziel']])));
+  const mal1 = Math.round(jeKg * pr.jetzt / 10) * 10;
+  $('schwimmen-note').textContent = `Auf alle Tage des Jahres verteilt. 45 Minuten ruhig mit Pausen verbrauchen jetzt ca. ${mal1} kcal. Gerechnet ist nur die Hälfte (ca. ${Math.round(mal1 * SCHWIMM.bleibt)}), `
+    + 'weil man nach dem Schwimmen meist mehr isst und der Körper einen Teil anderswo einspart. Das schwankt von Mensch zu Mensch stark.';
 }
 
 // --- Treffsicherheit: Was hätte die Prognose vor 4 bzw. 8 Wochen für diesen Tag ergeben? ---
