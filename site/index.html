@@ -217,10 +217,7 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .ess-ziel { background: var(--good); }
 .ess-rest, .legend .l-sq.ess-rest { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 1.5px dashed var(--accent); box-sizing: border-box; }
 .legend .l-sq.ess-rest { width: 11px; height: 11px; }
-.ess .ess-bahn .ess-plus { border-left: 1px solid var(--panel); }
-.ess .ess-tab { grid-column: 1 / -1; margin-top: -1rem; }
-.ess .ess-tab svg { display: block; }
-.ess-plus, .legend .l-sq.ess-plus { background: var(--good-ink); }
+.ess-mehr { grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem; } /* feste Spalten: Balken von Schritte und Schwimmen liegen genau untereinander */
 /* Kalender der Wiegetage (nur PC) */
 .kal { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 1.75rem; }
 .kal h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
@@ -444,15 +441,13 @@ html { -webkit-text-size-adjust: 100%; }
   </section>
 
   <section class="panel card nur-pc" id="schritte">
-    <div class="card-head barhead"><h2>Mehr Schritte: kcal pro Tag für Normalgewicht</h2>
-      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><span><i class="l-sq ess-rest"></i>Defizit (Rest bis zum Verbrauch)</span><span><i class="l-sq"></i>für Normalgewicht</span><span><i class="l-sq ess-plus"></i>je +1.000 Schritte</span></div>
-    </div>
-    <div class="ess tnum" id="ess-schritte"></div>
+    <div class="card-head"><h2>Mehr Schritte: mehr kcal-Verbrauch pro Tag</h2></div>
+    <div class="ess ess-mehr tnum" id="ess-schritte"></div>
     <p class="prog-note" id="schritte-note"></p>
   </section>
   <section class="panel card nur-pc" id="schwimmen">
     <div class="card-head"><h2>Schwimmen: mehr kcal-Verbrauch pro Tag</h2></div>
-    <div class="ess tnum" id="ess-schwimmen"></div>
+    <div class="ess ess-mehr tnum" id="ess-schwimmen"></div>
     <p class="prog-note" id="schwimmen-note"></p>
   </section>
 
@@ -1642,65 +1637,34 @@ function drawEssen({ pr, art, lastT }) {
   );
   $('ess-note').textContent = 'Geschätzt aus Gewicht, Größe und Alter bei wenig Bewegung, kann um etwa 15 % abweichen. Gemessen ist nur das Defizit '
     + `(${defizit >= 0 ? 'jetzt' : 'jetzt Überschuss'} ca. ${k(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag). Alle Karten rechnen gleich: pro kg weniger verbraucht sie ca. ${nf(0).format(EPS)} kcal/Tag weniger.`;
-  const werte = { ziel, cm, start, beimStart: a, basis: c, jetzt: b, vJetzt, max, pr, art };
-  drawSchritte(werte); drawSchwimmen(werte);
+  drawMehr(pr, cm);
 }
 
-// Drei Balken (Start, Jetzt, Normalgewicht) und darunter eine Spalte je Stufe, für „Mehr Schritte“.
-// stufen: [{ kcal }], plus: dunkle Abschnitte in kcal, kopf: Tabellenzeilen über den kcal
-function drawStufen(id, { ziel, start, beimStart, basis, jetzt, vJetzt, max, pr, art }, stufen, plus, jeNach, kopf) {
-  const k = (v) => nf(0).format(v);
-  // Ein grüner Balken: Grundwert, dann die Abschnitte; Linien führen von jeder Stufe zur Spalte darunter
-  const gruen = essZeile(max, 'Für Normalgewicht', `${kg1(ziel)} kg (BMI 25), dauerhaft`, basis, jeNach, [[basis, 'ess-ziel'], ...plus.map((v) => [v, 'ess-plus'])]);
-  gruen[2].firstChild.firstChild.textContent = `${k(basis)}–${k(stufen[stufen.length - 1].kcal)}`;
-  const box = $(id), tab = el('div', 'ess-tab');
-  box.replaceChildren(
-    ...essZeile(max, 'Startgewicht', `${kg1(start)} kg gehalten`, beimStart, '\u00a0', [[beimStart, 'ess-start']]),
-    ...essZeile(max, 'Jetzt', `${kg1(pr.jetzt)} kg, Ø ${art.wochen} Wochen`, jetzt, `${essDiff(jetzt - beimStart)} kcal gegenüber Start`, [[jetzt, 'ess-jetzt'], [vJetzt - jetzt, 'ess-rest']]),
-    ...gruen, tab);
-  const W = box.clientWidth, b = gruen[1].getBoundingClientRect(), links = b.left - box.getBoundingClientRect().left, sp = (W - links) / stufen.length;
-  const zeilen = [...kopf, ['kcal pro Tag', (s) => k(s.kcal), 800], ['gegenüber jetzt', (s) => essDiff(s.kcal - jetzt), 500], ['gegenüber Start', (s) => essDiff(s.kcal - beimStart), 500]];
-  const oben = 58, H = oben + (zeilen.length - 1) * 26 + 10, cx = (s, i) => links + sp * (i + 0.5);
-  const svg = d3.select(tab).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'kcal pro Tag für Normalgewicht ' + jeNach);
-  svg.append('g').selectAll('path').data(stufen).join('path').attr('d', (s, i) => { const x = links + s.kcal / max * b.width - 0.75; return `M${x},2V8L${cx(s, i)},34V40`; })
-    .style('fill', 'none').style('stroke', 'var(--good-ink)').attr('stroke-width', 1.25).style('opacity', 0.7);
-  zeilen.forEach(([cap, f, dick], z) => {
-    const y = oben + z * 26, gross = dick === 800;
-    svg.append('text').attr('class', 'tick').attr('x', 0).attr('y', y).text(cap);
-    svg.append('g').selectAll('text').data(stufen).join('text').attr('class', 'tick').attr('x', cx).attr('y', y).attr('text-anchor', 'middle')
-      .style('fill', gross ? 'var(--good-ink)' : 'var(--fg)').style('font-weight', dick).style('font-size', gross ? '17px' : '14px').text(f);
-  });
-}
-
-// --- Mehr Schritte: Wie viel dürfte sie dauerhaft essen und langfristig trotzdem beim Normalgewicht ankommen? ---
-// Gerechnet beim Zielgewicht, weil dort der Dauerzustand ist (ein leichterer Körper verbraucht je Schritt weniger).
-// kcal je 1.000 Schritte = Strecke (Schrittlänge 41 % der Größe) × 0,55 kcal je kg und km (zusätzlich zum Ruheverbrauch,
-// ruhiges Gehen) × Zielgewicht, davon 15 % ab, weil der Körper einen Teil anderswo wieder einspart. Gehzeit: ca. 100 Schritte pro Minute.
-function drawSchritte(werte) {
-  const { ziel, cm, basis, jetzt } = werte, k = (v) => nf(0).format(v), je1000 = 0.41 * cm / 100 * 0.55 * ziel * 0.85;
-  const stufen = [0, 1, 2, 3, 4, 5].map((t) => ({ t, kcal: basis + Math.round(t * je1000 / 10) * 10 }));
-  drawStufen('ess-schritte', werte, stufen, stufen.slice(1).map((s, i) => s.kcal - stufen[i].kcal), 'je nach Schritten',
-    [['Schritte mehr pro Tag', (s) => (s.t ? '+' + k(s.t * 1000) : 'wie jetzt'), 700], ['Gehzeit mehr, ca. Minuten', (s) => (s.t ? '+' + s.t * 10 : '–'), 500]]);
-  $('schritte-note').textContent = `Schritte pro Tag zusätzlich zu jetzt, dauerhaft. Je 1.000 Schritte ca. ${k(Math.round(je1000))} kcal, gerechnet beim Zielgewicht ${kg1(ziel)} kg.`
-    + (jetzt > basis ? ` Ohne weniger zu essen wären ca. +${k(Math.round((jetzt - basis) / je1000) * 1000)} Schritte pro Tag nötig.` : '');
-}
-
-// --- Schwimmen: Wie vielen kcal Mehrverbrauch pro Tag entspricht es netto (beim jetzigen Gewicht), und wie viel kg macht das langfristig? ---
-// Ruhiges Schwimmen, 45 Minuten pro Mal mit Pausen: 3,5 kcal je kg und Stunde zusätzlich zum Ruheverbrauch (Brustschwimmen gemütlich
-// wären ohne Pausen ca. 4,3). Davon bleibt die Hälfte: Nach Bewegung im Wasser essen Menschen im Schnitt ca. 80 kcal mehr (Grigg 2023,
-// 8 Studien), und der Körper spart einen Teil anderswo ein (Careau 2021: im Schnitt 28 %). Sommer = 13 Wochen, aufs Jahr verteilt.
-// Gleiche Rechnung wie die Prognose, nur kommt je kg Körpergewicht der Verbrauch fürs Schwimmen dazu (c kcal pro Tag und kg).
-const SCHWIMM = { kcalKgStd: 3.5, std: 0.75, bleibt: 0.5, sommer: 13 / 52 };
-function drawSchwimmen({ pr }) {
-  const jeKg = SCHWIMM.kcalKgStd * SCHWIMM.std;
-  const zeilen = [[2, SCHWIMM.sommer, 'nur Sommer'], [1, 1, 'ganzjährig'], [2, 1, 'ganzjährig'], [3, 1, 'ganzjährig']].map(([mal, anteil, wann]) => {
-    const c = mal * anteil / 7 * jeKg * SCHWIMM.bleibt;
-    return { mal, wann, kcal: Math.round(c * pr.jetzt / 10) * 10, lang: pr.end - EPS * pr.end / (EPS + c) };
-  });
-  const max = d3.max(zeilen, (z) => z.kcal);
-  $('ess-schwimmen').replaceChildren(...zeilen.flatMap((z) => essZeile(max, `${z.mal}× pro Woche`, z.wann, z.kcal, `langfristig ca. ${kg1(z.lang)} kg weniger`, [[z.kcal, 'ess-ziel']])));
-  const mal1 = Math.round(jeKg * pr.jetzt / 10) * 10;
-  $('schwimmen-note').textContent = `Auf alle Tage des Jahres verteilt. 45 Minuten ruhig mit Pausen verbrauchen jetzt ca. ${mal1} kcal. Gerechnet ist nur die Hälfte (ca. ${Math.round(mal1 * SCHWIMM.bleibt)}), `
+// --- Mehr Schritte und Schwimmen: Wie vielen kcal Mehrverbrauch pro Tag entspricht es netto, wie viel kg macht das langfristig? ---
+// Beide Karten gleich gerechnet (beim jetzigen Gewicht) und im gleichen Maßstab, damit sie direkt vergleichbar sind.
+// Davon bleibt jeweils die Hälfte: Nach Bewegung im Wasser essen Menschen im Schnitt ca. 80 kcal mehr (Grigg 2023, 8 Studien, kein
+// gesicherter Unterschied zu Bewegung an Land), und der Körper spart einen Teil anderswo ein (Careau 2021: im Schnitt 28 %).
+// Schritte: Strecke (Schrittlänge 41 % der Größe) × 0,55 kcal je kg und km zusätzlich zum Ruheverbrauch (ruhiges Gehen), ca. 100 Schritte pro Minute.
+// Schwimmen: 45 Minuten pro Mal, ruhig mit Pausen, 3,5 kcal je kg und Stunde zusätzlich zum Ruheverbrauch (Brustschwimmen gemütlich
+// wären ohne Pausen ca. 4,3). Sommer = 13 Wochen, aufs Jahr verteilt.
+// kg: gleiche Rechnung wie die Prognose, nur kommt je kg Körpergewicht der Verbrauch für die Bewegung dazu (c kcal pro Tag und kg).
+const BLEIBT = 0.5, SCHWIMM = { kcalKgStd: 3.5, std: 0.75, sommer: 13 / 52 };
+function drawMehr(pr, cm) {
+  const je1000 = 0.41 * cm / 100 * 0.55, jeMal = SCHWIMM.kcalKgStd * SCHWIMM.std, r5 = (v) => Math.round(v / 5) * 5;
+  const zeile = (titel, sub, brutto) => {
+    const c = brutto * BLEIBT;
+    return { titel, sub, kcal: r5(c * pr.jetzt), lang: pr.end - EPS * pr.end / (EPS + c) };
+  };
+  const schritte = [1, 2, 3, 4, 5].map((t) => zeile(`+${nf(0).format(t * 1000)} Schritte`, `ca. ${t * 10} Min. mehr gehen`, t * je1000));
+  const schwimmen = [[2, SCHWIMM.sommer, 'nur Sommer'], [1, 1, 'ganzjährig'], [2, 1, 'ganzjährig'], [3, 1, 'ganzjährig']]
+    .map(([mal, anteil, wann]) => zeile(`${mal}× pro Woche`, wann, mal * anteil / 7 * jeMal));
+  const max = d3.max([...schritte, ...schwimmen], (z) => z.kcal);
+  for (const [id, zeilen] of [['ess-schritte', schritte], ['ess-schwimmen', schwimmen]])
+    $(id).replaceChildren(...zeilen.flatMap((z) => essZeile(max, z.titel, z.sub, z.kcal, `langfristig ca. ${kg1(z.lang)} kg weniger`, [[z.kcal, 'ess-ziel']])));
+  const b1 = r5(je1000 * pr.jetzt), b2 = Math.round(jeMal * pr.jetzt / 10) * 10;
+  $('schritte-note').textContent = `Schritte pro Tag zusätzlich zu jetzt, jeden Tag. 1.000 Schritte verbrauchen jetzt ca. ${b1} kcal. Gerechnet ist nur die Hälfte (ca. ${Math.round(b1 * BLEIBT)}), wie beim Schwimmen, `
+    + 'weil man durch mehr Bewegung meist mehr isst und der Körper einen Teil anderswo einspart.';
+  $('schwimmen-note').textContent = `Gleicher Maßstab wie bei den Schritten, auf alle Tage des Jahres verteilt. 45 Minuten ruhig mit Pausen verbrauchen jetzt ca. ${b2} kcal. Gerechnet ist nur die Hälfte (ca. ${Math.round(b2 * BLEIBT)}), `
     + 'weil man nach dem Schwimmen meist mehr isst und der Körper einen Teil anderswo einspart. Das schwankt von Mensch zu Mensch stark.';
 }
 
