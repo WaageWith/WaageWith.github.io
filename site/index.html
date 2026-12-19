@@ -221,6 +221,8 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .ess-schritt, .ess-schwimm, .legend .l-sq.ess-schritt, .legend .l-sq.ess-schwimm { --f: #c2620a; background: color-mix(in srgb, var(--f) 22%, var(--panel)); border: 1.5px dashed var(--f); box-sizing: border-box; }
 .ess-schwimm, .legend .l-sq.ess-schwimm { --f: #7a3fc4; }
 .legend [hidden] { display: none; }
+.ess-schalter { display: inline-flex; align-items: center; cursor: pointer; }
+.ess-schalter input { margin: 0 0.4rem 0 0; accent-color: var(--accent); cursor: pointer; }
 .mehr-wahl { display: grid; gap: 0.6rem; margin-top: 1.1rem; font-size: 0.875rem; }
 .mehr-wahl b { font-weight: 600; }
 .mehr-wahl > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
@@ -447,7 +449,7 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card nur-pc" id="essen">
     <div class="card-head barhead"><div class="wt-top"><h2>Gegessene kcal pro Tag, geschätzt</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
-      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><span><i class="l-sq ess-rest"></i>Defizit (Rest bis zum Verbrauch)</span><span id="leg-schritte" hidden><i class="l-sq ess-schritt"></i><span></span></span><span id="leg-schwimm" hidden><i class="l-sq ess-schwimm"></i><span></span></span></div>
+      <div class="legend"><span><i class="l-sq ess-jetzt"></i>gegessen</span><label class="ess-schalter"><input type="checkbox" id="ess-defizit" checked><i class="l-sq ess-rest"></i>Defizit (Rest bis zum Verbrauch)</label><span id="leg-schritte" hidden><i class="l-sq ess-schritt"></i><span></span></span><span id="leg-schwimm" hidden><i class="l-sq ess-schwimm"></i><span></span></span></div>
     </div>
     <div class="ess tnum" id="ess"></div>
     <div class="mehr-wahl" id="mehr-wahl">
@@ -1640,6 +1642,7 @@ function essZeile(max, titel, sub, kcal, unten, teile) {
   return [t, bahn, w];
 }
 const mehrWahl = { schritte: 0, mal: 0, sommer: 0 };
+$('ess-defizit').addEventListener('change', () => { zaehlen('kcal pro Tag: Defizit'); const p = pts.length && tempoPrognose(); if (p) drawEssen(p); });
 $('mehr-wahl').addEventListener('click', (ev) => {
   const n = ev.target.closest('button'); if (!n) return;
   for (const key in n.dataset) mehrWahl[key] = Number(n.dataset[key]);
@@ -1668,7 +1671,7 @@ function drawEssen({ pr, art, lastT }) {
   const zeile = (titel, sub, kcal, cls, unten, rest = 0) => essZeile(max, titel, sub, kcal, unten, [[kcal, cls], [rest, 'ess-rest']]);
   $('ess').replaceChildren(
     ...zeile('Startgewicht', `${kg1(start)} kg gehalten`, a, 'ess-start', '\u00a0'),
-    ...zeile('Jetzt', `${kg1(pr.jetzt)} kg, Ø ${art.wochen} Wochen`, b, 'ess-jetzt', diff(b - a, 'Start'), Math.max(0, vJetzt - b)),
+    ...zeile('Jetzt', `${kg1(pr.jetzt)} kg, Ø ${art.wochen} Wochen`, b, 'ess-jetzt', diff(b - a, 'Start'), $('ess-defizit').checked ? Math.max(0, vJetzt - b) : 0),
     ...essZeile(max, 'Für Normalgewicht', `${kg1(ziel)} kg (BMI 25), dauerhaft`, mitMehr, diff(mitMehr - b, 'jetzt'),
       [[verbrauch(ziel), 'ess-ziel'], [plusSchritte, 'ess-schritt'], [plusSchwimm, 'ess-schwimm']]),
   );
