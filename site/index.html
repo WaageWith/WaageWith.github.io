@@ -40,6 +40,7 @@ try { if (DUNKEL_ERLAUBT && localStorage.getItem('waage-theme') === 'dark') { do
   --good-ink: #0c7a4e;
   --good-soft: #a3dcc2;
   --energy: #7048c9;
+  --orange: #c86400;
   --tile: #2457d6;
   --shadow: 0 1px 3px rgba(16, 24, 40, 0.07);
   --sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -48,7 +49,7 @@ try { if (DUNKEL_ERLAUBT && localStorage.getItem('waage-theme') === 'dark') { do
   color-scheme: dark;
   --bg: #0e1117; --panel: #171b23; --fg: #e9ecf2; --muted: #a9b0bd; --line: #2f3642; --grid: #242a34; --mark: #6b7484;
   --accent: #82a6ff; --accent-soft: #2a3a5e; --warn: #ff7a66; --good: #36c486; --good-ink: #5fdca5; --good-soft: #285f47;
-  --energy: #b39cff; --shadow: none; --tile: #2c5cd0;
+  --energy: #b39cff; --orange: #ff9d47; --shadow: none; --tile: #2c5cd0;
 }
 .themebtn { position: absolute; top: max(0.75rem, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); z-index: 5;
   width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted);
@@ -203,6 +204,10 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .legend .l-dash.grau { border-top-color: var(--mark); }
 .legend .l-dash.punkt { border-top: 2px dotted var(--muted); }
 .legend .l-dash.lila { border-top-color: var(--energy); }
+.legend .l-dash.orange { border-top-color: var(--orange); }
+#treffer .legend .l-line, #treffer .legend .l-dash { width: 26px; } #treffer .legend .l-line { height: 3px; } #treffer .legend .l-dash.punkt { border-top-width: 3px; }
+.prog-stat .lbl i { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 0.45rem; border-top: 3px dashed var(--orange); }
+.prog-stat .lbl i.punkt { border-top: 3px dotted var(--muted); }
 /* Gegessene kcal pro Tag (nur PC, seit 18.12.2026) */
 .ess { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.25rem; }
 .ess > div { min-width: 0; }
@@ -451,7 +456,7 @@ html { -webkit-text-size-adjust: 100%; }
     </section>
     <section class="panel card" id="treffer">
       <div class="card-head barhead"><div class="wt-top"><h2>Treffsicherheit der Prognose</h2><div class="seg zwei" id="treffer-wahl" role="group" aria-label="Prognose für"><button type="button" data-w="4">nach 4 Wochen</button><button type="button" data-w="8">nach 8 Wochen</button></div></div>
-        <div class="legend"><span><i class="l-line"></i>wirklich (7-Tage-Schnitt)</span><span><i class="l-dash lila"></i>Prognose, Tempo 4 Wochen</span><span><i class="l-dash punkt"></i>Prognose, Tempo 12 Wochen</span></div>
+        <div class="legend"><span><i class="l-line"></i>wirklich (7-Tage-Schnitt)</span><span><i class="l-dash orange"></i>Prognose, Tempo 4 Wochen</span><span><i class="l-dash punkt"></i>Prognose, Tempo 12 Wochen</span></div>
       </div>
       <div class="prog-stats" id="treffer-stats"></div>
       <div class="chart" id="chart-treffer"></div>
@@ -1755,10 +1760,10 @@ function drawTreffer() {
   box.replaceChildren(); stats.replaceChildren(); note.textContent = '';
   const beide = rows.filter((r) => r.damals.every((v) => v != null));
   if (beide.length < 7) { box.style.minHeight = '0'; note.textContent = 'Noch zu wenige Tage für einen Vergleich.'; return; }
-  const stat = (lbl, v, s) => { const n = el('div', 'prog-stat'), vv = el('div', 'v', v); vv.append(el('small', null, 'kg')); n.append(el('div', 'lbl', lbl), vv, el('div', 's', s)); return n; };
+  const stat = (lbl, v, s, muster) => { const n = el('div', 'prog-stat'), vv = el('div', 'v', v), l = el('div', 'lbl', lbl); if (muster != null) l.prepend(el('i', muster)); vv.append(el('small', null, 'kg')); n.append(l, vv, el('div', 's', s)); return n; };
   PROG_ARTEN.forEach((art, i) => {
     const f = beide.map((r) => r.damals[i] - r.ist), mitte = d3.mean(f);
-    stats.append(stat(`Tempo ${art.wochen} Wochen`, 'Ø ' + kg1(d3.mean(f, Math.abs)), 'daneben, ' + (Math.abs(mitte) < 0.05 ? 'mal zu hoch, mal zu tief' : `im Schnitt ${kg1(Math.abs(mitte))} kg zu ${mitte < 0 ? 'tief' : 'hoch'}`)));
+    stats.append(stat(`Tempo ${art.wochen} Wochen`, 'Ø ' + kg1(d3.mean(f, Math.abs)), 'daneben, ' + (Math.abs(mitte) < 0.05 ? 'mal zu hoch, mal zu tief' : `im Schnitt ${kg1(Math.abs(mitte))} kg zu ${mitte < 0 ? 'tief' : 'hoch'}`), i ? 'punkt' : ''));
   });
   const ab = beide.filter((r) => r.vorher != null);
   if (ab.length) { const v = d3.mean(ab, (r) => r.ist - r.vorher); stats.append(stat('Zum Vergleich', 'Ø ' + (v > 0 ? '+' : '−') + kg1(Math.abs(v)), `wirklich in ${trefferWochen} Wochen`)); }
@@ -1774,9 +1779,9 @@ function drawTreffer() {
   const [a, b] = x.domain(), pxWoche = (W - m.l - m.r) / Math.max(1, (b - a) / DAY) * 7;
   svg.append('g').selectAll('text').data(d3.utcMonday.range(a, new Date(+b + DAY)).filter((d, i, l) => (l.length - 1 - i) % Math.ceil(60 / pxWoche) === 0 && x(d) > m.l + 14 && x(d) < W - 24)).join('text')
     .attr('class', 'tick').attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => `${d.getUTCDate()}. ${fMon.format(d)}`);
-  ['var(--energy)', 'var(--muted)'].forEach((farbe, i) => svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.damals[i])).defined((r) => r.damals[i] != null))
-    .style('fill', 'none').style('stroke', farbe).attr('stroke-width', 2.25).attr('stroke-dasharray', i ? '1 5' : '7 5').attr('stroke-linecap', i ? 'round' : null));
-  svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.ist))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round');
+  ['var(--orange)', 'var(--muted)'].forEach((farbe, i) => svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.damals[i])).defined((r) => r.damals[i] != null))
+    .style('fill', 'none').style('stroke', farbe).attr('stroke-width', i ? 2.75 : 2.5).attr('stroke-dasharray', i ? '0.5 5.5' : '8 5').attr('stroke-linecap', i ? 'round' : null));
+  svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.ist))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 3).attr('stroke-linejoin', 'round');
   progHover(svg, box, W, H, m, x, 'var(--accent)', (t) => {
     const r = d3.least(rows, (q) => Math.abs(q.d - t));
     return { cx: x(r.d), cy: y(r.ist), zeilen: [el('div', 'd', fLong.format(r.d)), el('div', 'k', kg1(r.ist) + ' kg'),
