@@ -41,6 +41,8 @@ try { if (DUNKEL_ERLAUBT && localStorage.getItem('waage-theme') === 'dark') { do
   --good-soft: #a3dcc2;
   --energy: #7048c9;
   --orange: #c86400;
+  --teal: #0e7c86;
+  --violet: #7a3fc4;
   --tile: #2457d6;
   --shadow: 0 1px 3px rgba(16, 24, 40, 0.07);
   --sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -49,7 +51,7 @@ try { if (DUNKEL_ERLAUBT && localStorage.getItem('waage-theme') === 'dark') { do
   color-scheme: dark;
   --bg: #0e1117; --panel: #171b23; --fg: #e9ecf2; --muted: #a9b0bd; --line: #2f3642; --grid: #242a34; --mark: #6b7484;
   --accent: #82a6ff; --accent-soft: #2a3a5e; --warn: #ff7a66; --good: #36c486; --good-ink: #5fdca5; --good-soft: #285f47;
-  --energy: #b39cff; --orange: #ff9d47; --shadow: none; --tile: #2c5cd0;
+  --energy: #b39cff; --orange: #ff9d47; --teal: #3cc4cf; --violet: #b39cff; --shadow: none; --tile: #2c5cd0;
 }
 .themebtn { position: absolute; top: max(0.75rem, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); z-index: 5;
   width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted);
@@ -188,6 +190,14 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .prog-ziel .s { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .prog-note { font-size: 0.8125rem; color: var(--muted); line-height: 1.5; margin: 0; }
 .prog-card h3 { margin: 0.5rem 0 0; font-size: 1rem; font-weight: 700; }
+/* Prognose: eine Karte (seit 21.12.2026). Farben der Prognose: --pl Linie, --pb Bereiche */
+#prognose { --pl: var(--accent); --pb: var(--accent); }
+@media (min-width: 1100px) { #prognose { box-sizing: border-box; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
+.prog-unten { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 0.75rem 2.5rem; border-top: 1px solid var(--grid); padding-top: 0.5rem; }
+.prog-unten > div { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.legend .l-dash.p-linie { border-top-color: var(--pl); } #prognose[data-art="prog12"] .legend .l-dash.p-linie { border-top-style: dotted; }
+.legend .l-line.p-voll { background: var(--pl); }
+.legend .l-band.p-95 { width: 22px; height: 11px; background: color-mix(in srgb, var(--pb) 14%, transparent); } .legend .l-band.p-50 { width: 22px; height: 11px; background: color-mix(in srgb, var(--pb) 34%, transparent); }
 .legend .l-band { width: 14px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
 /* Zusätzliche Auswertungen nur am PC (seit 18.12.2026): links das Diagramm wie am Handy, rechts die erweiterte Kopie */
 .paar { display: contents; }
@@ -200,7 +210,6 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .ww-regler input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
 .ww-regler b { min-width: 5.5rem; text-align: right; font-size: 1.25rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .legend .l-dot.auff { width: 8px; height: 8px; background: var(--fg); }
-.legend .l-sq.prog { background: var(--good-soft); }
 .legend .l-dash.grau { border-top-color: var(--mark); }
 .legend .l-dash.punkt { border-top: 2px dotted var(--muted); }
 .legend .l-dash.lila { border-top-color: var(--energy); }
@@ -208,6 +217,16 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 #treffer .legend .l-line, #treffer .legend .l-dash { width: 26px; } #treffer .legend .l-line { height: 3px; } #treffer .legend .l-dash.punkt { border-top-width: 3px; }
 .prog-stat .lbl i { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 0.45rem; border-top: 3px dashed var(--orange); }
 .prog-stat .lbl i.punkt { border-top: 3px dotted var(--muted); }
+/* Farbcode (seit 21.12.2026, nur PC-Karten): Tempo 4 Wochen = orange gestrichelt, Tempo 12 Wochen = dunkelgrau gepunktet, auch im Umschalter */
+.tempo-wahl button::before { content: ""; display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 0.4rem; border-top: 3px dashed var(--orange); }
+.tempo-wahl button[data-art="prog12"]::before { border-top: 3px dotted var(--muted); }
+.legend .l-dash.breit, .legend .l-line.breit { width: 26px; } .legend .l-line.breit { height: 3px; } .legend .l-dash.breit { border-top-width: 3px; }
+.legend .l-line.hell { background: #b4bbc7; }
+.legend .l-sq.prog { background: var(--good-soft); background-image: repeating-linear-gradient(135deg, transparent 0 2px, color-mix(in srgb, var(--good) 55%, transparent) 2px 3.5px); width: 11px; height: 11px; }
+.legend .l-sq.gut { background: color-mix(in srgb, var(--grid) 80%, var(--panel)); width: 22px; height: 11px; }
+.legend .l-wt { width: 26px; height: 9px; border-radius: 5px; background: #dfe3ea; }
+.legend .l-dot.gut { width: 11px; height: 11px; background: var(--good); } .legend .l-dot.up { width: 11px; height: 11px; background: var(--warn); }
+.wt-p { font-size: 0.875rem; background: var(--grid); border-radius: 8px; padding: 0.45rem 0.75rem; }
 /* Gegessene kcal pro Tag (nur PC, seit 18.12.2026) */
 .ess { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.25rem; }
 .ess > div { min-width: 0; }
@@ -223,8 +242,9 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .ess-ziel { background: var(--good); }
 .ess-rest, .legend .l-sq.ess-rest { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 1.5px dashed var(--accent); box-sizing: border-box; }
 .legend .l-sq.ess-rest, .legend .l-sq.ess-schritt, .legend .l-sq.ess-schwimm { width: 11px; height: 11px; }
-.ess-schritt, .ess-schwimm, .legend .l-sq.ess-schritt, .legend .l-sq.ess-schwimm { --f: #c2620a; background: color-mix(in srgb, var(--f) 22%, var(--panel)); border: 1.5px dashed var(--f); box-sizing: border-box; }
-.ess-schwimm, .legend .l-sq.ess-schwimm { --f: #7a3fc4; }
+.ess-schritt, .ess-schwimm, .legend .l-sq.ess-schritt, .legend .l-sq.ess-schwimm { --f: var(--teal); background: color-mix(in srgb, var(--f) 22%, var(--panel)); border: 1.5px dashed var(--f); box-sizing: border-box; }
+.ess-schwimm, .legend .l-sq.ess-schwimm { --f: var(--violet); }
+.ess-schritt-voll { background: var(--teal); } .ess-schwimm-voll { background: var(--violet); } /* Farbcode seit 21.12.2026: Schritte türkis, Schwimmen violett */
 .legend [hidden] { display: none; }
 .ess-schalter { display: inline-flex; align-items: center; cursor: pointer; }
 .ess-schalter input { margin: 0 0.4rem 0 0; accent-color: var(--accent); cursor: pointer; }
@@ -246,8 +266,8 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .mehr-wahl > div > span { width: 10.5rem; color: var(--muted); }
 .mehr-wahl .seg { display: inline-flex; }
 .mehr-wahl em { font-style: normal; font-weight: 700; font-size: 0.9375rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.mw-schritte { color: #a85208; }
-.mw-schwimm { color: #7a3fc4; }
+.mw-schritte { color: var(--teal); }
+.mw-schwimm { color: var(--violet); }
 .mehr-wahl .seg button:disabled { opacity: 0.45; cursor: default; }
 .ess-mehr { grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem; } /* feste Spalten: Balken von Schritte und Schwimmen sind gleich lang */
 /* Kalender der Wiegetage (nur PC) */
@@ -431,23 +451,20 @@ html { -webkit-text-size-adjust: 100%; }
     <div class="chart" id="chart-monate"></div>
   </section>
   <section class="panel card nur-pc" id="monate2">
-    <div class="card-head barhead"><div class="wt-top"><h2>Abnahme pro Monat, Prognose</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
-      <div class="legend"><span><i class="l-sq"></i>gemessen</span><span><i class="l-sq prog"></i>Prognose</span></div>
+    <div class="card-head barhead"><div class="wt-top"><h2>Abnahme pro Monat, bisher und Prognose</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
+      <div class="legend"><span><i class="l-sq"></i>gemessen</span><span><i class="l-sq prog"></i>Prognose bei gleichem Essen</span></div>
     </div>
     <div class="chart" id="chart-monate2"></div>
     <p class="prog-note" id="monate2-note"></p>
   </section>
   </div>
 
-  <div class="prog-paar" id="prognose" hidden>
-    <section class="panel card prog-card" id="prog4" hidden></section>
-    <section class="panel card prog-card" id="prog12" hidden></section>
-  </div>
+  <section class="panel card prog-card" id="prognose" hidden></section>
 
   <div class="prog-paar nur-pc">
     <section class="panel card" id="waswenn">
       <div class="card-head barhead"><div class="wt-top"><h2>Was wäre wenn: weniger kcal pro Tag</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div>
-        <div class="legend"><span><i class="l-line"></i>7-Tage-Schnitt</span><span><i class="l-dash"></i>mit weniger kcal</span><span><i class="l-dash grau"></i>ohne Änderung</span></div>
+        <div class="legend"><span><i class="l-line breit"></i>7-Tage-Schnitt</span><span><i class="l-dash breit" id="ww-leg"></i>gewählt</span><span><i class="l-dash grau breit"></i>wie jetzt</span><span><i class="l-line hell breit"></i>andere Stufen (100er-Schritte)</span></div>
       </div>
       <label class="ww-regler"><span>Weniger pro Tag</span><input type="range" id="ww-kcal" min="0" max="700" step="10" value="200"><b id="ww-wert"></b></label>
       <div class="prog-stats" id="ww-stats"></div>
@@ -456,7 +473,7 @@ html { -webkit-text-size-adjust: 100%; }
     </section>
     <section class="panel card" id="treffer">
       <div class="card-head barhead"><div class="wt-top"><h2>Treffsicherheit der Prognose</h2><div class="seg zwei" id="treffer-wahl" role="group" aria-label="Prognose für"><button type="button" data-w="4">nach 4 Wochen</button><button type="button" data-w="8">nach 8 Wochen</button></div></div>
-        <div class="legend"><span><i class="l-line"></i>wirklich (7-Tage-Schnitt)</span><span><i class="l-dash orange"></i>Prognose, Tempo 4 Wochen</span><span><i class="l-dash punkt"></i>Prognose, Tempo 12 Wochen</span></div>
+        <div class="legend"><span><i class="l-dash orange"></i>Tempo 4 Wochen</span><span><i class="l-dash punkt"></i>Tempo 12 Wochen</span><span><i class="l-sq gut"></i>gut getroffen (±0,5 kg)</span></div>
       </div>
       <div class="prog-stats" id="treffer-stats"></div>
       <div class="chart" id="chart-treffer"></div>
@@ -496,7 +513,8 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card" id="wtage">
     <div class="card-head barhead"><div class="wt-top"><h2>Ø Veränderung nach Wochentag</h2><label class="wt-ab">ab <input type="date" id="wtage-ab"></label></div>
-      <div class="legend"><span>Tag = morgens gewogen bis nächsten Morgen</span><span><i class="l-ci"></i>95-%-Bereich</span><span id="wtage-p"></span></div>
+      <div class="legend"><span><i class="l-dot gut"></i>abgenommen</span><span><i class="l-dot up"></i>zugenommen</span><span><i class="l-wt"></i>95-%-Bereich</span><span>Tag = morgens gewogen bis nächsten Morgen</span></div>
+      <div class="wt-p" id="wtage-p"></div>
     </div>
     <div class="chart" id="chart-wtage"></div>
   </section>
@@ -1231,7 +1249,7 @@ function progDaten(art) {
   const punkt = (k) => {
     const ws = pr.varianten.map((v) => v.end + (pr.jetzt - v.end) * Math.exp(-k / v.tau));
     const rs = pr.varianten.map((v) => progRate(pr, v, k));
-    return { d: new Date(lastT + k * DAY), w: progKurve(pr, k), wLo: quant(ws, 0.025), wHi: quant(ws, 0.975), v: progRate(pr, pr, k), vLo: quant(rs, 0.025), vHi: quant(rs, 0.975) };
+    return { d: new Date(lastT + k * DAY), w: progKurve(pr, k), wLo: quant(ws, 0.025), wHi: quant(ws, 0.975), wQ1: quant(ws, 0.25), wQ3: quant(ws, 0.75), v: progRate(pr, pr, k), vLo: quant(rs, 0.025), vHi: quant(rs, 0.975) };
   };
   const zukunft = [];
   for (let k = 0; lastT + k * DAY <= bisT; k += 7) zukunft.push(punkt(k));
@@ -1251,33 +1269,32 @@ function progDaten(art) {
   return { art, pr, lastT, bisT, zukunft, monate, bisher, verlauf };
 }
 
-function progKarte(art) {
-  const k = $(art.id);
+// Seit 21.12.2026 eine Karte mit Umschalter Tempo 4/12 Wochen (vorher zwei Karten nebeneinander). Farben: CSS-Variablen --pl (Linie)
+// und --pb (Bereiche) an #prognose; Tempo 4 Wochen gestrichelt, 12 Wochen gepunktet (Farbcode der PC-Karten).
+function progKarte() {
+  const k = $('prognose');
   if (k.childElementCount) return;
   k.innerHTML = `
-    <div class="card-head barhead"><h2>Prognose bei gleichem Essen · Tempo der letzten ${art.wochen} Wochen</h2>
-      <div class="legend"><span><i class="l-line"></i>7-Tage-Schnitt</span><span><i class="l-dash"></i>Prognose</span><span><i class="l-band"></i>95-%-Bereich</span></div>
-    </div>
+    <div class="card-head barhead"><div class="wt-top"><h2>Prognose bei gleichem Essen</h2><div class="seg zwei tempo-wahl" role="group" aria-label="Tempo der letzten"><button type="button" data-art="prog4">Tempo 4 Wochen</button><button type="button" data-art="prog12">12 Wochen</button></div></div></div>
     <div class="prog-stats"></div>
-    <div class="prog-ziel" hidden></div>
+    <div class="legend"><span><i class="l-line breit"></i>gemessen, 7-Tage-Schnitt</span><span><i class="l-dash breit p-linie"></i>Prognose</span><span><i class="l-band p-50"></i>wahrscheinlich (50 %)</span><span><i class="l-band p-95"></i>95-%-Bereich</span></div>
     <div class="chart prog-kurve"></div>
-    <h3>Abnahme pro Woche</h3>
-    <div class="legend"><span><i class="l-line good"></i>bisher Ø ${art.wochen} Wochen</span><span><i class="l-dash good"></i>Prognose</span><span><i class="l-band good"></i>95-%-Bereich</span></div>
-    <div class="chart prog-tempo"></div>
-    <h3>Prognose im Verlauf</h3>
-    <div class="legend"><span>Endgewicht, wie es an diesem Tag berechnet wurde</span><span><i class="l-line"></i>Prognose</span><span><i class="l-band"></i>95-%-Bereich</span></div>
-    <div class="chart prog-verlauf"></div>
+    <div class="prog-unten">
+      <div><h3>Abnahme pro Woche</h3><div class="legend"><span><i class="l-line good"></i>bisher</span><span><i class="l-dash breit p-linie"></i>Prognose</span></div><div class="chart prog-tempo"></div></div>
+      <div><h3>Endgewicht, wie es an jedem Tag berechnet wurde</h3><div class="legend"><span><i class="l-line p-voll"></i>Prognose</span><span><i class="l-band p-95"></i>95-%-Bereich</span></div><div class="chart prog-verlauf"></div></div>
+    </div>
     <p class="prog-note"></p>`;
 }
+const progStrich = (art) => (art.wochen === 4 ? ['8 5', null] : ['0.5 5.5', 'round']);
 
 function drawPrognose() {
-  const paar = $('prognose');
-  paar.hidden = false;
-  if (getComputedStyle(paar).display === 'none') return; // am Handy ausgeblendet
-  const daten = PROG_ARTEN.map((art) => { const d = progDaten(art); $(art.id).hidden = !d; return d; }).filter(Boolean);
-  paar.hidden = !daten.length;
+  const k = $('prognose');
+  k.hidden = false;
+  if (getComputedStyle(k).display === 'none') return; // am Handy ausgeblendet
+  const daten = PROG_ARTEN.map((art) => progDaten(art)).filter(Boolean);
+  k.hidden = !daten.length;
   if (!daten.length) return;
-  // Gemeinsame Achsen für beide Karten
+  // Gemeinsame Achsen für beide Tempos, damit beim Umschalten nichts springt
   const dom = {
     w: [Math.min(...daten.map((d) => Math.min(d3.min(d.zukunft, (r) => r.wLo), d.pr.end))) - 1, d3.max(pts, (p) => p.w) + 1],
     v: [Math.min(0, ...daten.map((d) => d3.min(d.zukunft, (r) => r.vLo))),
@@ -1286,16 +1303,17 @@ function drawPrognose() {
     vx: [Math.min(...daten.filter((d) => d.verlauf.length).map((d) => +d.verlauf[0].d)), pts[pts.length - 1].t],
     vy: [Math.min(...daten.map((d) => d3.min(d.verlauf, (r) => r.lo) ?? Infinity)) - 0.5, Math.max(...daten.map((d) => d3.max(d.verlauf, (r) => r.hi) ?? -Infinity)) + 0.5],
   };
-  for (const d of daten) {
-    progKarte(d.art);
-    const k = $(d.art.id);
-    progStats(k, d);
-    progGewicht(k.querySelector('.prog-kurve'), d, dom);
-    progTempo(k.querySelector('.prog-tempo'), d, dom);
-    progVerlauf(k.querySelector('.prog-verlauf'), d, dom);
-  }
+  const d = daten.find((x) => x.art.id === tempoArt) || daten[0];
+  progKarte();
+  k.dataset.art = d.art.id;
+  k.querySelectorAll('.tempo-wahl button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.art === d.art.id)); b.disabled = !daten.some((x) => x.art.id === b.dataset.art); });
+  progStats(k, d);
+  progGewicht(k.querySelector('.prog-kurve'), d, dom);
+  progTempo(k.querySelector('.prog-tempo'), d, dom);
+  progVerlauf(k.querySelector('.prog-verlauf'), d, dom);
 }
 
+const fMonKurzJ = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 function progStats(k, { art, pr, lastT }) {
   const rest = pr.jetzt - pr.end, sinkt = rest >= 1;
   const halb = new Date(lastT + pr.tau * Math.LN2 * DAY), neunzig = new Date(lastT + pr.tau * Math.LN10 * DAY);
@@ -1304,102 +1322,100 @@ function progStats(k, { art, pr, lastT }) {
     const vv = el('div', 'v', v); if (unit) vv.append(el('small', null, unit));
     n.append(el('div', 'lbl', lbl), vv, el('div', 's', s)); return n;
   };
-  k.querySelector('.prog-stats').replaceChildren(
+  const kacheln = [
     stat('Endgewicht', 'ca. ' + kg0(pr.end), 'kg', `95 %: ${kg0(pr.lo)}–${kg0(pr.hi)} kg`, true),
     stat('Noch abzunehmen', sinkt ? 'ca. ' + kg0(rest) : '–', sinkt ? 'kg' : '', `ab ${kg1(pr.jetzt)} kg heute`),
-    stat('Hälfte davon', sinkt ? fMonJahr.format(halb) : '–', '', sinkt ? `bei ca. ${kg0(pr.end + rest / 2)} kg` : ''),
-    stat('90 % davon', sinkt ? fMonJahr.format(neunzig) : '–', '', sinkt ? `bei ca. ${kg0(pr.end + rest / 10)} kg` : ''),
-  );
-  progZiel(k, art, pr, lastT);
+    stat('Hälfte davon', sinkt ? fMonKurzJ.format(halb) : '–', '', sinkt ? `bei ca. ${kg0(pr.end + rest / 2)} kg` : ''),
+    stat('90 % davon', sinkt ? fMonKurzJ.format(neunzig) : '–', '', sinkt ? `bei ca. ${kg0(pr.end + rest / 10)} kg` : ''),
+  ];
+  const ziel = progZiel(art, pr, lastT);
+  if (ziel) kacheln.push(stat('Für Normalgewicht', ziel.v, ziel.unit, ziel.s));
+  k.querySelector('.prog-stats').replaceChildren(...kacheln);
   const proWoche = -pr.b * 7, defizit = -pr.b * KCAL_KG;
   k.querySelector('.prog-note').textContent = `Annahme: Essen und Bewegung bleiben wie in den letzten ${art.wochen} Wochen (Trend ${wertG(proWoche)}/Woche, `
     + `≈ ${nf(0).format(Math.abs(Math.round(defizit / 10) * 10))} kcal/Tag ${defizit >= 0 ? 'unter' : 'über'} dem Verbrauch). Pro kg weniger verbraucht sie ca. ${nf(0).format(EPS)} kcal/Tag weniger (Bereich 14–19), `
-    + 'deshalb wird die Abnahme immer langsamer. 7.700 kcal pro kg sind ein Durchschnittswert. Rechnet täglich mit den neuen Messungen neu.';
+    + 'deshalb wird die Abnahme immer langsamer. 7.700 kcal pro kg sind ein Durchschnittswert. Rechnet täglich mit den neuen Messungen neu.' + (ziel ? ' ' + ziel.note : '');
 }
 
-// Normalgewicht laut BMI (25): Wie viel weniger müsste dauerhaft gegessen werden? (seit 28.11.2026)
+// Normalgewicht laut BMI (25): Wie viel weniger müsste dauerhaft gegessen werden? (seit 28.11.2026, seit 21.12.2026 als Kachel)
 // Im Gleichgewicht gilt: weniger Essen pro Tag = EPS × kg weniger Endgewicht. Also
 // kcal weniger = EPS × (Endgewicht bei gleichem Essen − Normalgewicht). Dauer wie oben (Zeitkonstante 7.700 ÷ EPS).
-// Größe kommt verschlüsselt aus den Einstellungen (Secret GROESSE_CM), ohne Größe bleibt der Kasten leer.
-function progZiel(k, art, pr, lastT) {
-  const box = k.querySelector('.prog-ziel');
+// Größe kommt verschlüsselt aus den Einstellungen (Secret GROESSE_CM), ohne Größe keine Kachel.
+function progZiel(art, pr, lastT) {
   const cm = Number(cfg.groesse_cm);
-  box.hidden = !(cm > 100);
-  if (box.hidden) return;
+  if (!(cm > 100)) return null;
   const ziel = 25 * (cm / 100) ** 2;
   const kcal = EPS * (pr.end - ziel);
   const ks = pr.varianten.map((v) => (KCAL_KG / v.tau) * (v.end - ziel));
   const r10 = (v) => nf(0).format(Math.round(v / 10) * 10);
-  const lbl = el('div', 'lbl', `Für Normalgewicht laut BMI (25 = ${kg1(ziel)} kg)`);
-  if (kcal <= 0) { box.replaceChildren(lbl, el('div', 'v', 'nicht nötig'), el('div', 's', 'Endgewicht liegt schon im Normalbereich')); return; }
-  const v = el('div', 'v', 'ca. ' + r10(kcal)); v.append(el('small', null, `kcal/Tag weniger als in den letzten ${art.wochen} Wochen`));
+  if (kcal <= 0) return { v: 'nicht nötig', unit: '', s: 'Endgewicht im Normalbereich', note: '' };
   const weg = pr.jetzt - ziel;
   const halb = new Date(lastT + pr.tau * Math.LN2 * DAY), fast = new Date(lastT + pr.tau * 3 * DAY);
-  box.replaceChildren(lbl, v, el('div', 's', `95 %: ${r10(quant(ks, 0.025))}–${r10(quant(ks, 0.975))} kcal · dann Hälfte des Wegs ${fMonJahr.format(halb)} (ca. ${kg0(ziel + weg / 2)} kg), `
-    + `95 % ${fMonJahr.format(fast)} (ca. ${kg0(ziel + weg / 20)} kg)`));
+  return { v: 'ca. ' + r10(kcal), unit: 'kcal', s: `/Tag weniger (95 %: ${r10(quant(ks, 0.025))}–${r10(quant(ks, 0.975))})`,
+    note: `Normalgewicht laut BMI 25 = ${kg1(ziel)} kg: mit ca. ${r10(kcal)} kcal/Tag weniger als in den letzten ${art.wochen} Wochen Hälfte des Wegs ${fMonJahr.format(halb)} `
+      + `(ca. ${kg0(ziel + weg / 2)} kg), 95 % ${fMonJahr.format(fast)} (ca. ${kg0(ziel + weg / 20)} kg).` };
 }
 
+const PB95 = 'color-mix(in srgb, var(--pb) 14%, transparent)', PB50 = 'color-mix(in srgb, var(--pb) 22%, transparent)';
 // Gewicht bisher (Messungen + 7-Tage-Schnitt) und Prognose bis 95 % erreicht
-function progGewicht(box, { pr, lastT, zukunft, monate }, dom) {
+function progGewicht(box, { art, pr, lastT, zukunft, monate }, dom) {
   box.replaceChildren();
-  const W = Math.max(280, box.clientWidth), H = 300;
+  const W = Math.max(280, box.clientWidth), H = 320;
   box.style.minHeight = H + 'px';
   const mess = pts.map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
   const m = { l: 50, r: 8, t: 22, b: 26 };
   const y = d3.scaleLinear(dom.w, [H - m.b, m.t]).nice();
   const x = d3.scaleUtc([pts[0].t, dom.bis], [m.l, W - m.r]);
+  const [dash, cap] = progStrich(art);
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gewicht und Prognose');
   progAchsen(svg, W, H, m, x, y, (v) => nf(0).format(v), pts[0].t, dom.bis, lastT);
-  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r).attr('y1', y(pr.end)).attr('y2', y(pr.end)).style('stroke', 'var(--accent)').attr('stroke-dasharray', '2 4').style('opacity', 0.7);
-  svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.wLo), (r) => y(r.wHi))).style('fill', 'color-mix(in srgb, var(--accent) 16%, transparent)');
-  svg.append('path').datum(zukunft).attr('d', d3.line((r) => x(r.d), (r) => y(r.w))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5).attr('stroke-dasharray', '7 5');
+  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r).attr('y1', y(pr.end)).attr('y2', y(pr.end)).style('stroke', 'var(--pl)').attr('stroke-dasharray', '2 4').style('opacity', 0.7);
+  svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.wLo), (r) => y(r.wHi))).style('fill', PB95);
+  svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.wQ1), (r) => y(r.wQ3))).style('fill', PB50);
   svg.append('g').selectAll('circle').data(mess).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w)).attr('r', 1.8).style('fill', 'var(--mark)');
   svg.append('path').datum(mess).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5).attr('stroke-linecap', 'round');
+  svg.append('path').datum(zukunft).attr('d', d3.line((r) => x(r.d), (r) => y(r.w))).style('fill', 'none').style('stroke', 'var(--pl)').attr('stroke-width', 2.75).attr('stroke-dasharray', dash).attr('stroke-linecap', cap);
   if (pr.jetzt - pr.end >= 1) {
     [[Math.LN2, 'Hälfte'], [Math.LN10, '90 %']].forEach(([f, txt]) => {
       const k = pr.tau * f, d = lastT + k * DAY, w = progKurve(pr, k);
-      svg.append('circle').attr('cx', x(d)).attr('cy', y(w)).attr('r', 4.5).style('fill', 'var(--accent)').style('stroke', 'var(--panel)').attr('stroke-width', 2);
-      halo(svg.append('text').attr('class', 'tick').attr('x', x(d)).attr('y', y(w) - 14).attr('text-anchor', 'middle').style('fill', 'var(--fg)')).text(`${txt} · ${kg0(w)} kg`);
+      svg.append('circle').attr('cx', x(d)).attr('cy', y(w)).attr('r', 4.5).style('fill', 'var(--panel)').style('stroke', 'var(--pl)').attr('stroke-width', 2.5);
+      halo(svg.append('text').attr('class', 'tick').attr('x', Math.min(x(d), W - m.r - 100)).attr('y', y(w) - 14).attr('text-anchor', 'middle').style('fill', 'var(--fg)').style('font-weight', 600))
+        .text(`${txt} · ${fMonKurzJ.format(new Date(d))} · ${kg0(w)} kg`);
     });
   }
-  halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', y(pr.end) + 16).attr('text-anchor', 'end').style('fill', 'var(--accent)')).text(`Endgewicht ca. ${kg0(pr.end)} kg`); // gehört zur gepunkteten Linie, die Kurve erreicht sie nie ganz
+  halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', y(pr.end) + 18).attr('text-anchor', 'end').style('fill', 'var(--pl)')).text(`Endgewicht ca. ${kg0(pr.end)} kg`); // gehört zur gepunkteten Linie, die Kurve erreicht sie nie ganz
   progHover(svg, box, W, H, m, x, 'var(--fg)', (t0) => {
     if (t0 <= lastT) {
       const r = d3.least(mess, (q) => Math.abs(q.d - t0));
       return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', datumJ(r.d)), el('div', 'k', kg1(r.w) + ' kg'), el('div', 's', '7-Tage-Schnitt ' + kg1(r.tr) + ' kg')] };
     }
     const r = d3.least(monate, (q) => Math.abs(q.d - t0));
-    return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', 'Prognose für ' + datumJ(r.d)), el('div', 'k', 'ca. ' + kg1(r.w) + ' kg'), el('div', 's', `95 %: ${kg1(r.wLo)}–${kg1(r.wHi)} kg`)] };
+    return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', 'Prognose für ' + datumJ(r.d)), el('div', 'k', 'ca. ' + kg1(r.w) + ' kg'),
+      el('div', 's', `wahrscheinlich ${kg1(r.wQ1)}–${kg1(r.wQ3)} kg`), el('div', 's', `95 %: ${kg1(r.wLo)}–${kg1(r.wHi)} kg`)] };
   });
 }
 
 // Abnahme pro Woche: bisher (Ø 4 bzw. 12 Wochen), danach Prognose = Ableitung der Gewichtskurve, beginnt beim heutigen Tempo
 function progTempo(box, { art, pr, lastT, zukunft, monate, bisher }, dom) {
   box.replaceChildren();
-  const W = Math.max(280, box.clientWidth), H = 240;
+  const W = Math.max(280, box.clientWidth), H = 220;
   box.style.minHeight = H + 'px';
   const m = { l: 50, r: 8, t: 22, b: 26 };
   const y = d3.scaleLinear(dom.v, [H - m.b, m.t]).nice();
   const x = d3.scaleUtc([pts[0].t, dom.bis], [m.l, W - m.r]);
+  const [dash, cap] = progStrich(art);
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Abnahme pro Woche, Prognose');
   progAchsen(svg, W, H, m, x, y, (v) => (v === 0 ? '0' : nf(0).format(Math.round(v * 1000)) + ' g'), pts[0].t, dom.bis, lastT);
+  svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.vLo), (r) => y(r.vHi))).style('fill', PB95);
   if (bisher.length) {
     svg.append('path').datum(bisher).attr('d', d3.area((r) => x(r.d), y(0), (r) => y(r.v))).style('fill', 'color-mix(in srgb, var(--good) 14%, transparent)');
     svg.append('path').datum(bisher).attr('d', d3.line((r) => x(r.d), (r) => y(r.v))).style('fill', 'none').style('stroke', 'var(--good)').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round');
   }
-  svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.vLo), (r) => y(r.vHi))).style('fill', 'color-mix(in srgb, var(--good) 16%, transparent)');
-  svg.append('path').datum(zukunft).attr('d', d3.line((r) => x(r.d), (r) => y(r.v))).style('fill', 'none').style('stroke', 'var(--good)').attr('stroke-width', 2.5).attr('stroke-dasharray', '7 5');
-  if (pr.jetzt - pr.end >= 1) {
-    [[Math.LN2, 'Hälfte'], [Math.LN10, '90 %']].forEach(([f, txt]) => {
-      const k = pr.tau * f, v = progRate(pr, pr, k);
-      svg.append('circle').attr('cx', x(lastT + k * DAY)).attr('cy', y(v)).attr('r', 4.5).style('fill', 'var(--good)').style('stroke', 'var(--panel)').attr('stroke-width', 2);
-      halo(svg.append('text').attr('class', 'tick').attr('x', x(lastT + k * DAY)).attr('y', y(v) - 14).attr('text-anchor', 'middle').style('fill', 'var(--fg)')).text(`${txt} · ${wertG(v)}`);
-    });
-  }
+  svg.append('path').datum(zukunft).attr('d', d3.line((r) => x(r.d), (r) => y(r.v))).style('fill', 'none').style('stroke', 'var(--pl)').attr('stroke-width', 2.75).attr('stroke-dasharray', dash).attr('stroke-linecap', cap);
   const start = zukunft[0];
-  svg.append('circle').attr('cx', x(start.d)).attr('cy', y(start.v)).attr('r', 4.5).style('fill', 'var(--good)').style('stroke', 'var(--panel)').attr('stroke-width', 2);
-  halo(svg.append('text').attr('class', 'endlabel').attr('x', x(start.d) + 8).attr('y', y(start.v) - 14).style('fill', 'var(--good-ink)')).text(wertG(start.v));
-  progHover(svg, box, W, H, m, x, 'var(--good)', (t0) => {
+  svg.append('circle').attr('cx', x(start.d)).attr('cy', y(start.v)).attr('r', 4.5).style('fill', 'var(--pl)').style('stroke', 'var(--panel)').attr('stroke-width', 2);
+  halo(svg.append('text').attr('class', 'endlabel').attr('x', x(start.d) + 8).attr('y', y(start.v) - 14).style('fill', 'var(--fg)')).text('heute ' + wertG(start.v));
+  progHover(svg, box, W, H, m, x, 'var(--pl)', (t0) => {
     let r, kopf, extra;
     if (t0 <= lastT) {
       if (!bisher.length) return null;
@@ -1416,25 +1432,24 @@ function progTempo(box, { art, pr, lastT, zukunft, monate, bisher }, dom) {
 function progVerlauf(box, { verlauf: rows }, dom) {
   box.replaceChildren();
   if (rows.length < 2) { box.style.minHeight = '0'; box.append(el('p', 'prog-note', 'Noch zu wenige Tage für einen Verlauf.')); return; }
-  const W = Math.max(280, box.clientWidth), H = 200;
+  const W = Math.max(280, box.clientWidth), H = 220;
   box.style.minHeight = H + 'px';
-  const m = { l: 50, r: 8, t: 12, b: 26 };
+  const m = { l: 50, r: 8, t: 22, b: 26 };
   const y = d3.scaleLinear(dom.vy, [H - m.b, m.t]).nice();
   const x = d3.scaleUtc(dom.vx, [m.l, W - m.r]);
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Prognose im Verlauf');
   const yt = y.ticks(5);
   svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
   svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => nf(0).format(v));
-  const spanne = (dom.vx[1] - dom.vx[0]) / DAY, pxTag = (W - m.l - m.r) / Math.max(1, spanne);
-  const xt = d3.utcMonday.every(pxTag * 7 < 60 ? 2 : 1).range(new Date(dom.vx[0]), new Date(dom.vx[1] + DAY));
-  svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'tick').attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => `${d.getUTCDate()}. ${fMon.format(d)}`);
-  svg.append('path').datum(rows).attr('d', d3.area((r) => x(r.d), (r) => y(r.lo), (r) => y(r.hi))).style('fill', 'color-mix(in srgb, var(--accent) 16%, transparent)');
-  svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.w))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+  const xt = d3.utcMonth.range(d3.utcMonth.ceil(new Date(dom.vx[0])), new Date(dom.vx[1] + DAY));
+  svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'tick').attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => fMon.format(d));
+  svg.append('path').datum(rows).attr('d', d3.area((r) => x(r.d), (r) => y(r.lo), (r) => y(r.hi))).style('fill', PB95);
+  svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.w))).style('fill', 'none').style('stroke', 'var(--pl)').attr('stroke-width', 2.5).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
   const last = rows[rows.length - 1];
-  svg.append('circle').attr('cx', x(last.d)).attr('cy', y(last.w)).attr('r', 4.5).style('fill', 'var(--accent)').style('stroke', 'var(--panel)').attr('stroke-width', 2);
+  svg.append('circle').attr('cx', x(last.d)).attr('cy', y(last.w)).attr('r', 4.5).style('fill', 'var(--pl)').style('stroke', 'var(--panel)').attr('stroke-width', 2);
   const unten = rows[Math.max(0, rows.length - 6)].w > last.w;
   halo(svg.append('text').attr('class', 'endlabel').attr('x', x(last.d) + 4).attr('y', y(last.w) + (unten ? 18 : -18)).attr('dy', '0.32em').attr('text-anchor', 'end')).text(kg1(last.w) + ' kg');
-  progHover(svg, box, W, H, m, x, 'var(--accent)', (t0) => {
+  progHover(svg, box, W, H, m, x, 'var(--pl)', (t0) => {
     const r = d3.least(rows, (q) => Math.abs(q.d - t0));
     return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', 'berechnet am ' + fLong.format(r.d)), el('div', 'k', 'Endgewicht ' + kg1(r.w) + ' kg'), el('div', 's', `95 %: ${kg1(r.lo)}–${kg1(r.hi)} kg`)] };
   });
@@ -1533,41 +1548,53 @@ function drawTempoKarten() {
   drawWasWenn(p);
   drawEssen(p);
 }
-document.querySelectorAll('.tempo-wahl').forEach((n) => n.addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b) return;
-  tempoArt = b.dataset.art; drawTempoKarten();
-}));
+document.addEventListener('click', (ev) => { // alle Tempo-Umschalter (auch in der Prognose-Karte, die erst später entsteht) schalten gemeinsam
+  const b = ev.target.closest?.('.tempo-wahl button'); if (!b || !pts.length) return;
+  tempoArt = b.dataset.art; drawPrognose(); drawTempoKarten();
+});
 
 // --- Abnahme pro Monat, Prognose: laufender Monat (gemessen + Rest) und die 12 Monate danach ---
 function drawMonatsPrognose({ pr, art, lastT }) {
+  // Seit 21.12.2026: links die letzten 3 abgeschlossenen Monate (gemessen, wie „Abnahme pro Monat“), rechts laufender Monat + 11 Monate Prognose (schraffiert)
   const box = $('chart-monate2');
   box.replaceChildren();
   const dl = new Date(lastT);
   const ende = (i) => Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth() + i + 1, 1) - DAY; // letzter Tag des Monats
+  const bisher = months().filter((r) => !r.laufend).slice(-3).map((r) => {
+    const d = new Date(Date.UTC(new Date(r.key).getUTCFullYear(), new Date(r.key).getUTCMonth() + 1, 1) - DAY);
+    return { key: 'b' + r.key, d, v: r.v, w: avg7(+d), gemessen: true };
+  });
   const vormonat = pts.filter((p) => p.t <= ende(-1)).pop() || pts[0];
-  const rows = [];
+  const rows = [...bisher];
   let ref = avg7(vormonat.t);
-  for (let i = 0; i <= 12; i++) {
+  for (let i = 0; i <= 11; i++) {
     const w = progKurve(pr, (ende(i) - lastT) / DAY);
     rows.push({ key: i, d: new Date(ende(i)), v: w - ref, w, ist: i ? null : avg7(lastT) - ref });
     ref = w;
   }
   const W = Math.max(280, box.clientWidth), plotH = 190;
   const werte = rows.flatMap((r) => [r.v, r.ist ?? 0]), vmin = Math.min(0, ...werte), vmax = Math.max(0, ...werte);
-  const top = vmax > 0 ? 24 : 8;
+  const top = vmax > 0 ? 40 : 26;
   const y = d3.scaleLinear([vmin, vmax === vmin ? vmin + 1 : vmax], [top + plotH, top]);
-  const yLab = top + plotH + 38, ySep = yLab + 16, yCap = ySep + 26, yW = yCap + 24, H = yW + 8;
+  const yLab = top + plotH + 38, ySep = yLab + 16, yCap = ySep + 26, yW = yCap + 24, H = yW + 30;
   box.style.minHeight = H + 'px';
   const x = d3.scaleBand(rows.map((r) => r.key), [0, W]).paddingInner(0.3).paddingOuter(0.25);
   const bw = Math.min(48, x.bandwidth()), cx = (r) => x(r.key) + x.bandwidth() / 2, eng = x.step() < 54;
-  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Abnahme pro Monat, Prognose');
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Abnahme pro Monat, bisher und Prognose');
+  const defs = svg.append('defs');
+  for (const [id, f] of [['schraffur-gut', 'var(--good)'], ['schraffur-zu', 'var(--warn)']]) {
+    const p = defs.append('pattern').attr('id', id).attr('width', 6).attr('height', 6).attr('patternUnits', 'userSpaceOnUse').attr('patternTransform', 'rotate(45)');
+    p.append('rect').attr('width', 6).attr('height', 6).style('fill', `color-mix(in srgb, ${f} 18%, var(--panel))`);
+    p.append('rect').attr('width', 2.4).attr('height', 6).style('fill', `color-mix(in srgb, ${f} 55%, var(--panel))`);
+  }
   svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--line)').attr('stroke-width', 1.5);
   const saeule = (r, v, farbe) => {
     const x0 = cx(r) - bw / 2, h = Math.abs(y(v) - y(0)), s = v > 0 ? -1 : 1, e = y(0) + s * h, rad = Math.min(6, bw / 2, h);
     svg.append('path').attr('d', `M${x0},${y(0)}V${e - s * rad}Q${x0},${e} ${x0 + rad},${e}H${x0 + bw - rad}Q${x0 + bw},${e} ${x0 + bw},${e - s * rad}V${y(0)}Z`).style('fill', farbe);
   };
   for (const r of rows) {
-    saeule(r, r.v, r.v > 0 ? 'color-mix(in srgb, var(--warn) 35%, var(--panel))' : 'var(--good-soft)');
+    if (r.gemessen) { saeule(r, r.v, r.v > 0 ? 'var(--warn)' : 'var(--good)'); continue; }
+    saeule(r, r.v, r.v > 0 ? 'url(#schraffur-zu)' : 'url(#schraffur-gut)');
     // Bisher gemessener Teil des laufenden Monats
     if (r.ist != null && Math.abs(r.ist) >= 0.01) saeule(r, r.ist, r.ist > 0 ? 'var(--warn)' : 'var(--good)');
   }
@@ -1575,18 +1602,32 @@ function drawMonatsPrognose({ pr, art, lastT }) {
   const unten = (r) => Math.max(y(0), y(Math.min(r.v, r.ist ?? 0))) + 16;
   text('bl', (r) => (r.v > 0 ? y(Math.max(r.v, r.ist ?? 0)) - 7 : unten(r)), (r) => (r.v > 0 ? '+' : '−') + kg1(Math.abs(r.v)) + (eng ? '' : ' kg'), '13px').style('fill', (r) => (r.v > 0 ? 'var(--warn)' : 'var(--fg)'));
   text('tick', yLab, (r) => fMon.format(r.d), '13px');
-  // Trennstrich am Jahreswechsel
+  // Trennstrich bisher | Prognose und am Jahreswechsel
+  if (bisher.length) {
+    const xs = (cx(rows[bisher.length - 1]) + cx(rows[bisher.length])) / 2;
+    svg.append('line').attr('x1', xs).attr('x2', xs).attr('y1', 2).attr('y2', ySep).style('stroke', 'var(--mark)').attr('stroke-width', 1.5).attr('stroke-dasharray', '3 3');
+    svg.append('text').attr('class', 'tick').attr('x', xs - 8).attr('y', 13).attr('text-anchor', 'end').style('fill', 'var(--fg)').style('font-weight', 600).text('bisher');
+    svg.append('text').attr('class', 'tick').attr('x', xs + 8).attr('y', 13).style('fill', 'var(--fg)').style('font-weight', 600).text('Prognose');
+  }
   rows.forEach((r, i) => {
     if (!i || r.d.getUTCMonth() !== 0) return;
     const xs = (cx(rows[i - 1]) + cx(r)) / 2;
-    svg.append('line').attr('x1', xs).attr('x2', xs).attr('y1', 4).attr('y2', ySep).style('stroke', 'var(--line)').attr('stroke-width', 1.5).attr('stroke-dasharray', '3 3');
+    svg.append('line').attr('x1', xs).attr('x2', xs).attr('y1', 22).attr('y2', ySep).style('stroke', 'var(--line)').attr('stroke-width', 1.5).attr('stroke-dasharray', '3 3');
+    svg.append('text').attr('class', 'tick').attr('x', xs + 4).attr('y', yLab + 18).style('fill', 'var(--fg)').style('font-weight', 700).text(r.d.getUTCFullYear());
   });
-  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', ySep).attr('y2', ySep).style('stroke', 'var(--line)');
-  svg.append('text').attr('class', 'kcalcap').attr('x', 0).attr('y', yCap).text('GEWICHT AM MONATSENDE, KG');
-  text('kcalv', yW, (r) => kg1(r.w), eng ? '13px' : '14px');
-  // Wann die nächste Zehnergrenze unterschritten wird, falls die Kurve so tief kommt
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', ySep + 8).attr('y2', ySep + 8).style('stroke', 'var(--line)');
+  svg.append('text').attr('class', 'kcalcap').attr('x', 0).attr('y', yCap + 4).text('GEWICHT AM MONATSENDE, KG');
+  text('kcalv', yW + 4, (r) => kg1(r.w), eng ? '13px' : '14px').style('fill', (r) => (r.gemessen ? 'var(--fg)' : 'var(--muted)'));
+  // Wann die nächste Zehnergrenze unterschritten wird: Monat markieren
   const grenze = Math.ceil(pr.jetzt / 10) * 10 - 10;
   const tage = pr.jetzt > pr.end && pr.end < grenze - 0.5 ? pr.tau * Math.log((pr.jetzt - pr.end) / (grenze - pr.end)) : null;
+  const unter = rows.find((r) => !r.gemessen && r.w < grenze);
+  if (unter) {
+    svg.append('rect').attr('x', cx(unter) - Math.max(bw, 40) / 2).attr('y', yW - 13).attr('width', Math.max(bw, 40)).attr('height', 24).attr('rx', 6)
+      .style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 1.5);
+    const tx = Math.min(Math.max(cx(unter), 45), W - 45);
+    svg.append('text').attr('class', 'tick').attr('x', tx).attr('y', yW + 26).attr('text-anchor', 'middle').style('fill', 'var(--accent)').style('font-weight', 700).text(`unter ${grenze} kg`);
+  }
   $('monate2-note').textContent = `Bei gleichem Essen wie in den letzten ${art.wochen} Wochen.` + (tage == null ? '' : ` Unter ${grenze} kg: ca. ${fMonJahr.format(new Date(lastT + tage * DAY))}.`);
 }
 
@@ -1604,7 +1645,7 @@ function drawWasWenn({ pr, art, lastT }) {
   $('ww-stats').replaceChildren(stat('In 6 Monaten', progKurve(neu, 182), progKurve(pr, 182)), stat('In 12 Monaten', progKurve(neu, 365), progKurve(pr, 365), true), stat('Endgewicht', neu.end, pr.end));
   const box = $('chart-waswenn');
   box.replaceChildren();
-  const W = Math.max(280, box.clientWidth), H = 300, m = { l: 50, r: 8, t: 22, b: 26 }, bis = lastT + WW_TAGE * DAY;
+  const W = Math.max(280, box.clientWidth), H = 300, m = { l: 50, r: 150, t: 22, b: 26 }, bis = lastT + WW_TAGE * DAY;
   box.style.minHeight = H + 'px';
   // Feste Achse (bis zum größten Wert des Reglers), damit sie beim Schieben nicht springt
   const tief = pr.end - Number($('ww-kcal').max) / EPS; // Endgewicht bei vollem Regler
@@ -1614,20 +1655,28 @@ function drawWasWenn({ pr, art, lastT }) {
   progAchsen(svg, W, H, m, x, y, (v) => nf(0).format(v), pts[0].t, bis, lastT);
   const mess = pts.map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
   svg.append('path').datum(mess).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.5);
-  const tage = d3.range(0, WW_TAGE + 1, 5);
-  const kurve = (p, farbe) => svg.append('path').datum(tage).attr('d', d3.line((k) => x(lastT + k * DAY), (k) => y(progKurve(p, k)))).style('fill', 'none').style('stroke', farbe).attr('stroke-width', 2.5).attr('stroke-dasharray', '7 5');
+  // Seit 21.12.2026: alle Stufen in 100er-Schritten als dünne Linien, die gewählte in der Farbe des Tempos (4 Wo. orange, 12 Wo. grau gepunktet),
+  // rechts neben dem Diagramm das Gewicht am Ende (nach 2 Jahren)
+  const tage = d3.range(0, WW_TAGE + 1, 5), vier = art.wochen === 4, farbe = vier ? 'var(--orange)' : 'var(--muted)';
+  $('ww-leg').style.borderTop = `3px ${vier ? 'dashed' : 'dotted'} ${farbe}`;
+  const kurve = (p, f, breite, dash, rund) => svg.append('path').datum(tage).attr('d', d3.line((k) => x(lastT + k * DAY), (k) => y(progKurve(p, k)))).style('fill', 'none')
+    .style('stroke', f).attr('stroke-width', breite).attr('stroke-dasharray', dash).attr('stroke-linecap', rund ? 'round' : null);
   const fMonKurz = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const ende = (p, farbe, dy) => halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', y(progKurve(p, WW_TAGE)) + dy).attr('text-anchor', 'end').style('fill', farbe)).text(`${fMonKurz.format(new Date(bis))}: ca. ${kg0(progKurve(p, WW_TAGE))} kg`);
-  // Endgewicht als gepunktete Linie (wie in der Prognose): Das Diagramm endet nach 2 Jahren, die Kurve sinkt danach noch weiter
-  const farbeEnd = kcal ? 'var(--accent)' : 'var(--muted)';
-  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r).attr('y1', y(neu.end)).attr('y2', y(neu.end)).style('stroke', farbeEnd).attr('stroke-width', 1.5).attr('stroke-dasharray', '2 4');
-  halo(svg.append('text').attr('class', 'endlabel').attr('x', x(lastT) + 8).attr('y', y(neu.end) - 7).style('fill', farbeEnd)).text(`Endgewicht ca. ${kg0(neu.end)} kg`);
-  kurve(pr, 'var(--mark)');
-  if (kcal) kurve(neu, 'var(--accent)');
-  ende(pr, 'var(--muted)', -15);
-  // Beschriftung unter der Kurve; läge sie auf der gepunkteten Linie, rutscht sie darunter
-  const frei = y(neu.end) - y(progKurve(neu, WW_TAGE));
-  if (kcal) ende(neu, 'var(--accent)', frei > 4 && frei < 25 ? frei + 18 : 20);
+  const stufen = d3.range(100, Number($('ww-kcal').max) + 1, 100).filter((s) => s !== kcal);
+  stufen.forEach((s) => kurve({ ...pr, end: pr.end - s / EPS }, '#b4bbc7', 1.5, null));
+  kurve(pr, 'var(--mark)', 2, '5 4');
+  if (kcal) kurve(neu, farbe, vier ? 2.75 : 3, vier ? '8 5' : '0.5 5.5', !vier);
+  svg.append('text').attr('class', 'tick').attr('x', W - m.r + 8).attr('y', m.t - 8).style('fill', 'var(--fg)').style('font-weight', 700).text(fMonKurz.format(new Date(bis)));
+  const am = (s) => kg0(progKurve({ ...pr, end: pr.end - s / EPS }, WW_TAGE));
+  const labels = [{ s: 0, t: `wie jetzt → ${am(0)} kg`, f: 'var(--fg)', w: 400, rang: 1 }, ...stufen.map((s) => ({ s, t: `−${s} kcal → ${am(s)} kg`, f: 'var(--muted)', w: 400, rang: 0 }))];
+  if (kcal) labels.push({ s: kcal, t: `−${nf(0).format(kcal)} kcal → ${am(kcal)} kg`, f: vier ? 'var(--orange)' : 'var(--fg)', w: 700, rang: 2 });
+  const gesetzt = [];
+  labels.sort((a, b) => b.rang - a.rang).forEach((l) => {
+    const yy = y(progKurve({ ...pr, end: pr.end - l.s / EPS }, WW_TAGE));
+    if (yy > H - m.b + 4 || gesetzt.some((g) => Math.abs(g - yy) < 15)) return;
+    gesetzt.push(yy);
+    svg.append('text').attr('class', 'tick').attr('x', W - m.r + 8).attr('y', yy).attr('dy', '0.32em').style('fill', l.f).style('font-weight', l.w).text(l.t);
+  });
   const monate = d3.utcMonth.range(d3.utcMonth.ceil(new Date(lastT + DAY)), new Date(bis + 1));
   progHover(svg, box, W, H, m, x, 'var(--accent)', (t) => {
     if (t <= lastT) {
@@ -1735,8 +1784,8 @@ function drawMehr(pr, cm) {
   const schwimmen = [[2, SCHWIMM.sommer, 'nur Sommer'], [1, 1, 'ganzjährig'], [2, 1, 'ganzjährig'], [3, 1, 'ganzjährig']]
     .map(([mal, anteil, wann]) => zeile(`${mal}× pro Woche`, wann, mal * anteil / 7 * jeMal));
   const max = d3.max([...schritte, ...schwimmen], (z) => z.kcal);
-  for (const [id, zeilen] of [['ess-schritte', schritte], ['ess-schwimmen', schwimmen]])
-    $(id).replaceChildren(...zeilen.flatMap((z) => essZeile(max, z.titel, z.sub, z.kcal, `langfristig ca. ${kg1(z.lang)} kg weniger`, [[z.kcal, 'ess-ziel']])));
+  for (const [id, zeilen, cls] of [['ess-schritte', schritte, 'ess-schritt-voll'], ['ess-schwimmen', schwimmen, 'ess-schwimm-voll']])
+    $(id).replaceChildren(...zeilen.flatMap((z) => essZeile(max, z.titel, z.sub, z.kcal, `langfristig ca. ${kg1(z.lang)} kg weniger`, [[z.kcal, cls]])));
   const b1 = r5(je1000 * pr.jetzt), b2 = Math.round(jeMal * pr.jetzt / 10) * 10;
   $('schritte-note').textContent = `Schritte pro Tag zusätzlich zu jetzt, jeden Tag. 1.000 Schritte verbrauchen jetzt ca. ${b1} kcal. Gerechnet ist nur die Hälfte (ca. ${Math.round(b1 * BLEIBT)}), wie beim Schwimmen, `
     + 'weil man durch mehr Bewegung meist mehr isst und der Körper einen Teil anderswo einspart.';
@@ -1767,29 +1816,67 @@ function drawTreffer() {
   });
   const ab = beide.filter((r) => r.vorher != null);
   if (ab.length) { const v = d3.mean(ab, (r) => r.ist - r.vorher); stats.append(stat('Zum Vergleich', 'Ø ' + (v > 0 ? '+' : '−') + kg1(Math.abs(v)), `wirklich in ${trefferWochen} Wochen`)); }
-  const W = Math.max(280, box.clientWidth), H = 300, m = { l: 50, r: 8, t: 12, b: 26 };
+  // Seit 21.12.2026: Abweichung der Prognose (Prognose − wirklich) statt drei übereinanderliegender Gewichtslinien
+  const W = Math.max(280, box.clientWidth), H = 300, m = { l: 50, r: 84, t: 12, b: 26 };
   box.style.minHeight = H + 'px';
-  const alle = rows.flatMap((r) => [r.ist, ...r.damals.filter((v) => v != null)]);
-  const y = d3.scaleLinear([d3.min(alle) - 0.2, d3.max(alle) + 0.2], [H - m.b, m.t]).nice();
+  rows.forEach((r) => { r.fehler = r.damals.map((v) => (v == null ? null : v - r.ist)); });
+  const alle = rows.flatMap((r) => r.fehler.filter((v) => v != null));
+  const y = d3.scaleLinear([Math.min(-0.75, d3.min(alle) - 0.15), Math.max(0.75, d3.max(alle) + 0.15)], [H - m.b, m.t]).nice();
   const x = d3.scaleUtc(d3.extent(rows, (r) => r.d), [m.l, W - m.r]);
-  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Frühere Prognosen und wirkliches Gewicht');
-  const yt = y.ticks(5), yf = yt[1] - yt[0] < 1 ? nf(1) : nf(0);
-  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
-  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => yf.format(v));
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Abweichung früherer Prognosen vom wirklichen Gewicht');
+  svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y(0.5)).attr('height', y(-0.5) - y(0.5)).style('fill', 'color-mix(in srgb, var(--grid) 80%, var(--panel))');
+  const yt = y.ticks(6), yf = yt[1] - yt[0] < 1 ? nf(1) : nf(0);
+  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v))
+    .style('stroke', (v) => (Math.abs(v) < 1e-9 ? 'var(--fg)' : 'var(--grid)')).attr('stroke-width', (v) => (Math.abs(v) < 1e-9 ? 1.5 : 1));
+  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end')
+    .text((v) => (v > 1e-9 ? '+' : v < -1e-9 ? '−' : '') + yf.format(Math.abs(v)));
+  const rechts = (yy, txt, fett) => svg.append('text').attr('class', 'tick').attr('x', W - m.r + 8).attr('y', yy).attr('dy', '0.32em').style('fill', fett ? 'var(--fg)' : null).style('font-weight', fett ? 700 : null).text(txt);
+  rechts(y(0), 'getroffen', true); rechts(m.t + 6, 'zu hoch'); rechts(H - m.b - 6, 'zu tief');
+  if (y(0) - y(0.5) > 30) rechts((y(0) + y(0.5)) / 2, '±0,5 kg');
   const [a, b] = x.domain(), pxWoche = (W - m.l - m.r) / Math.max(1, (b - a) / DAY) * 7;
   svg.append('g').selectAll('text').data(d3.utcMonday.range(a, new Date(+b + DAY)).filter((d, i, l) => (l.length - 1 - i) % Math.ceil(60 / pxWoche) === 0 && x(d) > m.l + 14 && x(d) < W - 24)).join('text')
     .attr('class', 'tick').attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => `${d.getUTCDate()}. ${fMon.format(d)}`);
-  ['var(--orange)', 'var(--muted)'].forEach((farbe, i) => svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.damals[i])).defined((r) => r.damals[i] != null))
-    .style('fill', 'none').style('stroke', farbe).attr('stroke-width', i ? 2.75 : 2.5).attr('stroke-dasharray', i ? '0.5 5.5' : '8 5').attr('stroke-linecap', i ? 'round' : null));
-  svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.ist))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 3).attr('stroke-linejoin', 'round');
-  progHover(svg, box, W, H, m, x, 'var(--accent)', (t) => {
+  [1, 0].forEach((i) => svg.append('path').datum(rows).attr('d', d3.line((r) => x(r.d), (r) => y(r.fehler[i])).defined((r) => r.fehler[i] != null))
+    .style('fill', 'none').style('stroke', i ? 'var(--muted)' : 'var(--orange)').attr('stroke-width', i ? 3 : 2.75).attr('stroke-dasharray', i ? '0.5 5.5' : '8 5').attr('stroke-linecap', i ? 'round' : null));
+  const vz = (v) => (v > 0.05 ? '+' : v < -0.05 ? '−' : '±') + kg1(Math.abs(v));
+  progHover(svg, box, W, H, m, x, 'var(--orange)', (t) => {
     const r = d3.least(rows, (q) => Math.abs(q.d - t));
-    return { cx: x(r.d), cy: y(r.ist), zeilen: [el('div', 'd', fLong.format(r.d)), el('div', 'k', kg1(r.ist) + ' kg'),
-      ...PROG_ARTEN.flatMap((art, i) => (r.damals[i] == null ? [] : [el('div', 's', `Tempo ${art.wochen} Wochen: ${kg1(r.damals[i])} kg`)]))] };
+    return { cx: x(r.d), cy: y(r.fehler[0] ?? r.fehler[1]), zeilen: [el('div', 'd', fLong.format(r.d)), el('div', 'k', 'wirklich ' + kg1(r.ist) + ' kg'),
+      ...PROG_ARTEN.flatMap((art, i) => (r.damals[i] == null ? [] : [el('div', 's', `Tempo ${art.wochen} Wochen: ${kg1(r.damals[i])} kg (${vz(r.fehler[i])})`)]))] };
   });
-  note.textContent = `Kennzahlen aus ${beide.length} Wiegetagen seit ${fLong.format(beide[0].d)}. Die Prognose kannte jeweils nur die Messungen bis ${trefferWochen} Wochen davor.`;
+  note.textContent = `Abweichung = Prognose von vor ${trefferWochen} Wochen minus wirkliches Gewicht (7-Tage-Schnitt). Kennzahlen aus ${beide.length} Wiegetagen seit ${fLong.format(beide[0].d)}.`;
 }
 $('treffer-wahl').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; trefferWochen = Number(b.dataset.w); drawTreffer(); });
+
+// Ø Veränderung nach Wochentag (seit 21.12.2026, nur PC): je Tag eine Zeile, Punkt = Ø, grauer Balken = 95-%-Bereich, rechts die Zahlen
+function drawWochentage(box, rows) {
+  box.replaceChildren();
+  const W = Math.max(280, box.clientWidth), zeile = 46, kopf = 28, fuss = 26, H = kopf + zeile * rows.length + fuss;
+  const tab = Math.min(330, Math.max(240, W * 0.36)), m = { l: 46, r: tab + 16 };
+  box.style.minHeight = H + 'px';
+  const ex = rows.flatMap((r) => (r.n ? [r.v - (r.ci ?? 0), r.v + (r.ci ?? 0)] : [0]));
+  const x = d3.scaleLinear([Math.min(-0.1, d3.min(ex)) - 0.02, Math.max(0.1, d3.max(ex)) + 0.02], [m.l, W - m.r]).nice();
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Ø Veränderung nach Wochentag mit 95-%-Bereich');
+  rows.forEach((r, i) => { if (i % 2 === 0) svg.append('rect').attr('x', 0).attr('y', kopf + i * zeile).attr('width', W).attr('height', zeile).style('fill', 'color-mix(in srgb, var(--grid) 45%, var(--panel))'); });
+  const xt = x.ticks(5);
+  svg.append('g').selectAll('line').data(xt).join('line').attr('x1', (v) => x(v)).attr('x2', (v) => x(v)).attr('y1', kopf - 6).attr('y2', H - fuss)
+    .style('stroke', (v) => (v === 0 ? 'var(--fg)' : 'var(--grid)')).attr('stroke-width', (v) => (v === 0 ? 1.5 : 1));
+  svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'tick').attr('x', (v) => x(v)).attr('y', H - 6).attr('text-anchor', 'middle')
+    .text((v) => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(0).format(Math.abs(Math.round(v * 1000))) + ' g');
+  const spalten = [[W - tab + 70, 'Ø'], [W - tab + 165, 'KCAL/TAG'], [W - tab + 250, '95 %'], [W - 4, 'TAGE']];
+  svg.append('g').selectAll('text').data(spalten).join('text').attr('class', 'kcalcap').attr('x', (s) => s[0]).attr('y', 16).attr('text-anchor', 'end').text((s) => s[1]);
+  rows.forEach((r, i) => {
+    const yy = kopf + i * zeile + zeile / 2, zu = r.v > 0;
+    svg.append('text').attr('class', 'barlabel').attr('x', 8).attr('y', yy).attr('dy', '0.32em').style('font-size', '15px').text(r.key);
+    if (!r.n) return;
+    if (r.ci != null) svg.append('rect').attr('x', x(r.v - r.ci)).attr('y', yy - 5).attr('width', x(r.v + r.ci) - x(r.v - r.ci)).attr('height', 10).attr('rx', 5).style('fill', '#dfe3ea');
+    svg.append('circle').attr('cx', x(r.v)).attr('cy', yy).attr('r', 7).style('fill', zu ? 'var(--warn)' : 'var(--good)');
+    const werte = [[wertG(-r.v), zu ? 'var(--warn)' : 'var(--good-ink)', 700], [(r.kcal > 0 ? '−' : r.kcal < 0 ? '+' : '') + nf(0).format(Math.abs(r.kcal)), zu ? 'var(--warn)' : 'var(--fg)', 400],
+      [r.ci == null ? '–' : '±' + g(r.ci), 'var(--muted)', 400], [String(r.n), 'var(--muted)', 400]];
+    werte.forEach(([t, f, w], j) => svg.append('text').attr('class', 'kcalv').attr('x', spalten[j][0]).attr('y', yy).attr('dy', '0.32em').attr('text-anchor', 'end')
+      .style('font-size', '15px').style('fill', f).style('font-weight', w).text(t));
+  });
+}
 
 function render() {
   if (!pts.length) return;
@@ -1818,11 +1905,9 @@ function render() {
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   Object.assign($('wtage-ab'), { min: iso(pts[0].t), max: iso(pts[pts.length - 1].t), value: iso(wtAb) });
   const wt = wochentage(wtAb);
-  drawBars($('chart-wtage'), wt.rows, 'Ø Veränderung nach Wochentag',
-    [{ cap: 'UNSICHERHEIT (95 %), G', text: (r) => (r.ci == null ? '–' : '±' + g(r.ci)) },
-     { cap: 'ANZAHL MESSUNGEN', text: (r) => String(r.n) }]);
-  const stufe = wt.p == null ? null : wt.p < 0.05 ? 'hoch – Unterschiede wahrscheinlich echt' : wt.p < 0.1 ? 'mittel – noch unsicher' : 'gering – Unterschiede können Zufall sein';
-  $('wtage-p').textContent = stufe ? `Aussagekraft: ${stufe} (p = ${nf(2).format(wt.p)}, ${wt.N} Tage)` : 'Aussagekraft: zu wenige Messungen';
+  drawWochentage($('chart-wtage'), wt.rows);
+  const stufe = wt.p == null ? null : wt.p < 0.05 ? ['hoch', 'Unterschiede wahrscheinlich echt'] : wt.p < 0.1 ? ['mittel', 'noch unsicher'] : ['gering', 'Unterschiede können Zufall sein'];
+  $('wtage-p').replaceChildren(...(stufe ? ['Aussagekraft: ', el('b', null, stufe[0]), `, ${stufe[1]} (p = ${nf(2).format(wt.p)}, ${wt.N} Tage)`] : ['Aussagekraft: zu wenige Messungen']));
   drawKalender();
 }
 // Kalender ab August 2026 bis heute: gewogen (blau) / nicht gewogen (grau), Tage danach leer
