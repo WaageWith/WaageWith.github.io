@@ -1383,8 +1383,11 @@ function progGewicht(box, { art, pr, lastT, zukunft, monate }, dom) {
     svg.append('circle').attr('cx', x(d)).attr('cy', y(w)).attr('r', 4.5).style('fill', 'var(--panel)').style('stroke', 'var(--pl)').attr('stroke-width', 2.5);
     halo(svg.append('text').attr('class', 'tick').attr('x', Math.min(x(d), W - m.r - 100)).attr('y', y(w) - 14).attr('text-anchor', 'middle').style('fill', 'var(--fg)').style('font-weight', 600))
       .text(`${txt}${fMonKurzJ.format(new Date(d))} · ${kg0(w)} kg`);
+    const diff = Math.round(w - pr.jetzt); // Veränderung ab heute (7-Tage-Schnitt), grün darunter (seit 21.12.2026)
+    halo(svg.append('text').attr('class', 'tick').attr('x', Math.min(x(d), W - m.r - 100)).attr('y', y(w) + 24).attr('text-anchor', 'middle')
+      .style('fill', diff > 0 ? 'var(--warn)' : 'var(--good-ink)').style('font-weight', 700)).text(`${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff)} kg`);
   });
-  halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', y(pr.end) + 18).attr('text-anchor', 'end').style('fill', 'var(--pl)')).text(`Endgewicht ca. ${kg0(pr.end)} kg`); // gehört zur gepunkteten Linie, die Kurve erreicht sie nie ganz
+  halo(svg.append('text').attr('class', 'endlabel').attr('x', x(lastT) + 8).attr('y', y(pr.end) + 18).style('fill', 'var(--pl)')).text(`Endgewicht ca. ${kg0(pr.end)} kg`); // gehört zur gepunkteten Linie, die Kurve erreicht sie nie ganz
   progHover(svg, box, W, H, m, x, 'var(--fg)', (t0) => {
     if (t0 <= lastT) {
       const r = d3.least(mess, (q) => Math.abs(q.d - t0));
