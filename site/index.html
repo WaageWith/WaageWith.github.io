@@ -193,6 +193,12 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 /* Prognose: eine Karte (seit 21.12.2026). Farben der Prognose: --pl Linie, --pb Bereiche */
 #prognose { --pl: var(--accent); --pb: var(--accent); }
 @media (min-width: 1100px) { #prognose { box-sizing: border-box; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
+.prog-end { position: absolute; top: -1.85rem; right: 0; display: flex; align-items: center; gap: 1.1rem; padding: 0.45rem 0.9rem; border-radius: 12px;
+  background: color-mix(in srgb, var(--pl) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--pl) 35%, var(--panel)); font-variant-numeric: tabular-nums; pointer-events: none; }
+.prog-end .lbl { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.prog-end .v { font-size: 1.75rem; font-weight: 800; color: var(--pl); line-height: 1.1; white-space: nowrap; } .prog-end .v small { font-size: 0.55em; font-weight: 600; margin-left: 0.25em; }
+.prog-end .z { white-space: nowrap; line-height: 1.3; } .prog-end .z b { font-size: 1.2rem; font-weight: 700; color: var(--good-ink); } .prog-end .z.zu b { color: var(--warn); }
+.prog-end .z span { font-size: 0.75rem; color: var(--muted); opacity: 0.75; margin-left: 0.4em; }
 .prog-unten { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 0.75rem 2.5rem; border-top: 1px solid var(--grid); padding-top: 0.5rem; }
 .prog-unten > div { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .legend .l-dash.p-linie { border-top-color: var(--pl); } #prognose[data-art="prog12"] .legend .l-dash.p-linie { border-top-style: dotted; }
@@ -1360,16 +1366,16 @@ const PB95 = 'color-mix(in srgb, var(--pb) 14%, transparent)', PB50 = 'color-mix
 // Gewicht bisher (Messungen + 7-Tage-Schnitt) und Prognose bis 95 % erreicht
 function progGewicht(box, { art, pr, lastT, zukunft, monate }, dom) {
   box.replaceChildren();
-  const W = Math.max(280, box.clientWidth), H = 320;
+  const W = Math.max(280, box.clientWidth), H = 340;
   box.style.minHeight = H + 'px';
   const mess = pts.map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
-  const m = { l: 50, r: 206, t: 22, b: 26 }; // rechts Platz für den Endgewicht-Kasten
+  const m = { l: 50, r: 8, t: 46, b: 26 }; // oben Platz für den Endgewicht-Kasten
   const y = d3.scaleLinear(dom.w, [H - m.b, m.t]).nice();
   const x = d3.scaleUtc([pts[0].t, dom.bis], [m.l, W - m.r]);
   const [dash, cap] = progStrich(art);
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gewicht und Prognose');
   progAchsen(svg, W, H, m, x, y, (v) => nf(0).format(v), pts[0].t, dom.bis, lastT);
-  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r + 14).attr('y1', y(pr.end)).attr('y2', y(pr.end)).style('stroke', 'var(--pl)').attr('stroke-dasharray', '2 4').style('opacity', 0.7);
+  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r).attr('y1', y(pr.end)).attr('y2', y(pr.end)).style('stroke', 'var(--pl)').attr('stroke-dasharray', '2 4').style('opacity', 0.7);
   svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.wLo), (r) => y(r.wHi))).style('fill', PB95);
   svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.wQ1), (r) => y(r.wQ3))).style('fill', PB50);
   svg.append('g').selectAll('circle').data(mess).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w)).attr('r', 1.8).style('fill', 'var(--mark)');
@@ -1387,19 +1393,17 @@ function progGewicht(box, { art, pr, lastT, zukunft, monate }, dom) {
     halo(svg.append('text').attr('class', 'tick').attr('x', Math.min(x(d), W - m.r - 100)).attr('y', y(w) + 24).attr('text-anchor', 'middle')
       .style('fill', diff > 0 ? 'var(--warn)' : 'var(--good-ink)').style('font-weight', 700)).text(`${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff)} kg`);
   });
-  // Endgewicht als Kasten rechts neben dem Diagramm auf Höhe der gepunkteten Linie, darunter grün die Veränderung ab heute (seit 21.12.2026)
-  const diffEnd = Math.round(pr.end - pr.jetzt), startW = Number(cfg.start_gewicht_kg) || pts[0].w, gesamt = Math.round(pr.end - startW), kh = 134, kx = W - m.r + 14;
-  const ky = Math.min(Math.max(y(pr.end) - kh / 2, m.t - 14), H - m.b - kh);
-  const kasten = svg.append('g');
-  kasten.append('rect').attr('x', kx).attr('y', ky).attr('width', W - kx).attr('height', kh).attr('rx', 12).style('fill', 'color-mix(in srgb, var(--pl) 9%, var(--panel))').style('stroke', 'color-mix(in srgb, var(--pl) 35%, var(--panel))');
-  kasten.append('text').attr('class', 'kcalcap').attr('x', kx + 16).attr('y', ky + 24).text('ENDGEWICHT');
-  const kg = kasten.append('text').attr('class', 'endlabel').attr('x', kx + 16).attr('y', ky + 58).style('fill', 'var(--pl)').style('font-size', '28px').style('font-weight', 800).text(`ca. ${kg0(pr.end)}`);
-  kg.append('tspan').style('font-size', '15px').style('font-weight', 600).text(' kg');
+  // Endgewicht als Kasten oben rechts über dem Diagramm (neben der Legende), darin grün die Veränderung ab heute und ab Start (seit 21.12.2026)
+  const diffEnd = Math.round(pr.end - pr.jetzt), startW = Number(cfg.start_gewicht_kg) || pts[0].w, gesamt = Math.round(pr.end - startW);
   const vz = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v)} kg`;
-  [[diffEnd, 'ab heute', 88], [gesamt, 'Gesamtabnahme', 118]].forEach(([v, wort, dy]) => {
-    const t = kasten.append('text').attr('class', 'endlabel').attr('x', kx + 16).attr('y', ky + dy).style('font-size', '22px').style('fill', v > 0 ? 'var(--warn)' : 'var(--good-ink)').text(vz(v));
-    t.append('tspan').attr('dx', 6).style('font-size', '12px').style('font-weight', 400).style('fill', 'var(--muted)').style('opacity', 0.75).text(wort);
-  });
+  const zeile = (v, wort) => { const z = el('div', 'z' + (v > 0 ? ' zu' : '')); z.append(el('b', null, vz(v)), el('span', null, wort)); return z; };
+  const links = el('div'), rechts = el('div');
+  const kgv = el('div', 'v', 'ca. ' + kg0(pr.end)); kgv.append(el('small', null, 'kg'));
+  links.append(el('div', 'lbl', 'Endgewicht'), kgv);
+  rechts.append(zeile(diffEnd, 'ab heute'), zeile(gesamt, 'Gesamtabnahme'));
+  const kasten = el('div', 'prog-end'); kasten.append(links, rechts);
+  box.style.position = 'relative';
+  box.append(kasten);
   progHover(svg, box, W, H, m, x, 'var(--fg)', (t0) => {
     if (t0 <= lastT) {
       const r = d3.least(mess, (q) => Math.abs(q.d - t0));
