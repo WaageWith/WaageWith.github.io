@@ -1303,7 +1303,7 @@ function drawPrognose() {
     vx: [Math.min(...daten.filter((d) => d.verlauf.length).map((d) => +d.verlauf[0].d)), pts[pts.length - 1].t],
     vy: [Math.min(...daten.map((d) => d3.min(d.verlauf, (r) => r.lo) ?? Infinity)) - 0.5, Math.max(...daten.map((d) => d3.max(d.verlauf, (r) => r.hi) ?? -Infinity)) + 0.5],
   };
-  const d = daten.find((x) => x.art.id === tempoArt) || daten[0];
+  const d = daten.find((x) => x.art.id === tempoArt.prognose) || daten[0];
   progKarte();
   k.dataset.art = d.art.id;
   k.querySelectorAll('.tempo-wahl button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.art === d.art.id)); b.disabled = !daten.some((x) => x.art.id === b.dataset.art); });
@@ -1531,26 +1531,33 @@ $('range2').addEventListener('click', (ev) => { // gleiche Auswahl wie links
   const b = ev.target.closest('button'); if (b) $('range').querySelector(`[data-days="${b.dataset.days}"]`).click();
 });
 
-// --- Gemeinsames Tempo (4 oder 12 Wochen) für Monatsprognose und „Was wäre wenn“ ---
-let tempoArt = 'prog4';
-function tempoPrognose() { // gewähltes Tempo, sonst (z. B. nach einer Lücke) das andere
+// --- Tempo (4 oder 12 Wochen) je Karte (seit 21.12.2026 einzeln, vorher gemeinsam): Umschalten gilt nur für die eigene Karte.
+// „Mehr Schritte“ und „Schwimmen“ haben keinen Umschalter und folgen der kcal-Karte (essen). Öffnet immer mit 4 Wochen.
+const tempoArt = { prognose: 'prog4', monate2: 'prog4', waswenn: 'prog4', essen: 'prog4' };
+function tempoPrognose(karte) { // gewähltes Tempo der Karte, sonst (z. B. nach einer Lücke) das andere
   const lastT = pts[pts.length - 1].t;
-  for (const art of [...PROG_ARTEN.filter((a) => a.id === tempoArt), ...PROG_ARTEN]) { const pr = prognose(lastT, art); if (pr) return { pr, art, lastT }; }
+  for (const art of [...PROG_ARTEN.filter((a) => a.id === tempoArt[karte]), ...PROG_ARTEN]) { const pr = prognose(lastT, art); if (pr) return { pr, art, lastT }; }
   return null;
 }
-function drawTempoKarten() {
+const TEMPO_KARTEN = { monate2: (p) => drawMonatsPrognose(p), waswenn: (p) => drawWasWenn(p), essen: (p) => drawEssen(p) };
+function drawTempoKarten(nur) {
   if (amHandy()) return;
-  const p = tempoPrognose();
-  $('monate2').hidden = $('waswenn').hidden = $('essen').hidden = $('schritte').hidden = $('schwimmen').hidden = !p;
-  if (!p) return;
-  document.querySelectorAll('.tempo-wahl button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.art === p.art.id)));
-  drawMonatsPrognose(p);
-  drawWasWenn(p);
-  drawEssen(p);
+  for (const [id, zeichnen] of Object.entries(TEMPO_KARTEN)) {
+    if (nur && id !== nur) continue;
+    const p = tempoPrognose(id);
+    $(id).hidden = !p;
+    if (id === 'essen') $('schritte').hidden = $('schwimmen').hidden = !p;
+    if (!p) continue;
+    $(id).querySelectorAll('.tempo-wahl button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.art === p.art.id)));
+    zeichnen(p);
+  }
 }
-document.addEventListener('click', (ev) => { // alle Tempo-Umschalter (auch in der Prognose-Karte, die erst später entsteht) schalten gemeinsam
+document.addEventListener('click', (ev) => { // jeder Tempo-Umschalter gilt nur für seine Karte (auch die Prognose-Karte, die erst später entsteht)
   const b = ev.target.closest?.('.tempo-wahl button'); if (!b || !pts.length) return;
-  tempoArt = b.dataset.art; drawPrognose(); drawTempoKarten();
+  const karte = b.closest('.card')?.id; if (!(karte in tempoArt)) return;
+  tempoArt[karte] = b.dataset.art;
+  zaehlen(`${KARTEN[karte]}: Tempo ${b.dataset.art === 'prog4' ? 4 : 12} Wochen`);
+  if (karte === 'prognose') drawPrognose(); else drawTempoKarten(karte);
 });
 
 // --- Abnahme pro Monat, Prognose: laufender Monat (gemessen + Rest) und die 12 Monate danach ---
@@ -1688,7 +1695,7 @@ function drawWasWenn({ pr, art, lastT }) {
   });
   $('ww-note').textContent = `Dauerhaft ab heute, verglichen mit den letzten ${art.wochen} Wochen. Gleiche Rechnung und Unsicherheit wie in der Prognose oben.`;
 }
-$('ww-kcal').addEventListener('input', () => { const p = pts.length && tempoPrognose(); if (p) drawWasWenn(p); });
+$('ww-kcal').addEventListener('input', () => { const p = pts.length && tempoPrognose('waswenn'); if (p) drawWasWenn(p); });
 $('ww-kcal').addEventListener('change', () => zaehlen('Was wäre wenn: Regler'));
 
 // --- Gegessene kcal pro Tag: beim Startgewicht, jetzt, für Normalgewicht ---
@@ -1711,12 +1718,12 @@ function essZeile(max, titel, sub, kcal, unten, teile) {
   return [t, bahn, w];
 }
 const mehrWahl = { schritte: 0, mal: 0, sommer: 0 };
-$('ess-defizit').addEventListener('change', () => { zaehlen('kcal pro Tag: Defizit'); const p = pts.length && tempoPrognose(); if (p) drawEssen(p); });
+$('ess-defizit').addEventListener('change', () => { zaehlen('kcal pro Tag: Defizit'); const p = pts.length && tempoPrognose('essen'); if (p) drawEssen(p); });
 $('mehr-wahl').addEventListener('click', (ev) => {
   const n = ev.target.closest('button'); if (!n) return;
   for (const key in n.dataset) mehrWahl[key] = Number(n.dataset[key]);
   zaehlen('kcal pro Tag: Bewegung');
-  const p = pts.length && tempoPrognose(); if (p) drawEssen(p);
+  const p = pts.length && tempoPrognose('essen'); if (p) drawEssen(p);
 });
 function drawEssen({ pr, art, lastT }) {
   const cm = Number(cfg.groesse_cm), start = Number(cfg.start_gewicht_kg), alter = alterAm(lastT);
