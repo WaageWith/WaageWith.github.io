@@ -1363,13 +1363,13 @@ function progGewicht(box, { art, pr, lastT, zukunft, monate }, dom) {
   const W = Math.max(280, box.clientWidth), H = 320;
   box.style.minHeight = H + 'px';
   const mess = pts.map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
-  const m = { l: 50, r: 8, t: 22, b: 26 };
+  const m = { l: 50, r: 172, t: 22, b: 26 }; // rechts Platz für den Endgewicht-Kasten
   const y = d3.scaleLinear(dom.w, [H - m.b, m.t]).nice();
   const x = d3.scaleUtc([pts[0].t, dom.bis], [m.l, W - m.r]);
   const [dash, cap] = progStrich(art);
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gewicht und Prognose');
   progAchsen(svg, W, H, m, x, y, (v) => nf(0).format(v), pts[0].t, dom.bis, lastT);
-  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r).attr('y1', y(pr.end)).attr('y2', y(pr.end)).style('stroke', 'var(--pl)').attr('stroke-dasharray', '2 4').style('opacity', 0.7);
+  svg.append('line').attr('x1', x(lastT)).attr('x2', W - m.r + 14).attr('y1', y(pr.end)).attr('y2', y(pr.end)).style('stroke', 'var(--pl)').attr('stroke-dasharray', '2 4').style('opacity', 0.7);
   svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.wLo), (r) => y(r.wHi))).style('fill', PB95);
   svg.append('path').datum(zukunft).attr('d', d3.area((r) => x(r.d), (r) => y(r.wQ1), (r) => y(r.wQ3))).style('fill', PB50);
   svg.append('g').selectAll('circle').data(mess).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w)).attr('r', 1.8).style('fill', 'var(--mark)');
@@ -1387,11 +1387,17 @@ function progGewicht(box, { art, pr, lastT, zukunft, monate }, dom) {
     halo(svg.append('text').attr('class', 'tick').attr('x', Math.min(x(d), W - m.r - 100)).attr('y', y(w) + 24).attr('text-anchor', 'middle')
       .style('fill', diff > 0 ? 'var(--warn)' : 'var(--good-ink)').style('font-weight', 700)).text(`${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff)} kg`);
   });
-  // Endgewicht oben rechts, darunter grün die Veränderung ab heute (seit 21.12.2026)
-  halo(svg.append('text').attr('class', 'endlabel').attr('x', W - m.r).attr('y', m.t + 10).attr('text-anchor', 'end').style('fill', 'var(--pl)').style('font-size', '28px')).text(`Endgewicht ca. ${kg0(pr.end)} kg`);
-  const diffEnd = Math.round(pr.end - pr.jetzt);
-  halo(svg.append('text').attr('class', 'tick').attr('x', W - m.r).attr('y', m.t + 42).attr('text-anchor', 'end').style('font-size', '26px').style('fill', diffEnd > 0 ? 'var(--warn)' : 'var(--good-ink)').style('font-weight', 700))
-    .text(`${diffEnd > 0 ? '+' : diffEnd < 0 ? '−' : '±'}${Math.abs(diffEnd)} kg`); // gehört zur gepunkteten Linie, die Kurve erreicht sie nie ganz
+  // Endgewicht als Kasten rechts neben dem Diagramm auf Höhe der gepunkteten Linie, darunter grün die Veränderung ab heute (seit 21.12.2026)
+  const diffEnd = Math.round(pr.end - pr.jetzt), kh = 104, kx = W - m.r + 14;
+  const ky = Math.min(Math.max(y(pr.end) - kh / 2, m.t - 14), H - m.b - kh);
+  const kasten = svg.append('g');
+  kasten.append('rect').attr('x', kx).attr('y', ky).attr('width', W - kx).attr('height', kh).attr('rx', 12).style('fill', 'color-mix(in srgb, var(--pl) 9%, var(--panel))').style('stroke', 'color-mix(in srgb, var(--pl) 35%, var(--panel))');
+  kasten.append('text').attr('class', 'kcalcap').attr('x', kx + 16).attr('y', ky + 24).text('ENDGEWICHT');
+  const kg = kasten.append('text').attr('class', 'endlabel').attr('x', kx + 16).attr('y', ky + 58).style('fill', 'var(--pl)').style('font-size', '28px').style('font-weight', 800).text(`ca. ${kg0(pr.end)}`);
+  kg.append('tspan').style('font-size', '15px').style('font-weight', 600).text(' kg');
+  const df = kasten.append('text').attr('class', 'endlabel').attr('x', kx + 16).attr('y', ky + 88).style('font-size', '22px').style('fill', diffEnd > 0 ? 'var(--warn)' : 'var(--good-ink)')
+    .text(`${diffEnd > 0 ? '+' : diffEnd < 0 ? '−' : '±'}${Math.abs(diffEnd)} kg`);
+  df.append('tspan').style('font-size', '13px').style('font-weight', 500).style('fill', 'var(--muted)').text(' ab heute');
   progHover(svg, box, W, H, m, x, 'var(--fg)', (t0) => {
     if (t0 <= lastT) {
       const r = d3.least(mess, (q) => Math.abs(q.d - t0));
