@@ -279,9 +279,10 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 /* Prognose (seit 23.12.2026, nur PC): eine Karte, ein Bereich. Die frühere große Karte #prognose erscheint nur, wenn für #prognose2 Messungen fehlen */
 #prognose.zu { display: none; }
 #prognose2 { --pl: var(--accent); --pb: var(--accent); }
+#prognose2 .p2-werte .ende b { color: var(--accent); }
 #prognose2 .card-head { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1.5rem; }
 @media (min-width: 1100px) { #prognose2 { box-sizing: border-box; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
-.p2-werte { display: grid; grid-template-columns: repeat(3, minmax(0, 15rem)); gap: 0.5rem 1rem; }
+.p2-werte { display: grid; grid-template-columns: repeat(4, minmax(0, 15rem)); gap: 0.5rem 1rem; }
 .p2-werte div { display: flex; flex-direction: column; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .p2-werte span { font-size: 0.8125rem; color: var(--muted); }
 .p2-werte b { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; } .p2-werte b small { margin-left: 0.25em; font-size: 0.55em; font-weight: 600; letter-spacing: 0; color: var(--muted); }
@@ -476,7 +477,7 @@ html { -webkit-text-size-adjust: 100%; }
 
   <section class="panel card prog-card nur-pc" id="prognose2" hidden>
     <div class="card-head barhead"><h2>Prognose bei gleichem Essen</h2>
-      <div class="legend"><span><i class="l-line breit"></i>gemessen, 7-Tage-Schnitt</span><span><i class="l-dash breit p-linie"></i>Mitte</span><span><i class="l-band p-95"></i>erwarteter Bereich</span></div></div>
+      <div class="legend"><span><i class="l-line breit"></i>gemessen, 7-Tage-Schnitt</span><span><i class="l-dash breit p-linie"></i>am ehesten</span><span><i class="l-band p-95"></i>erwarteter Bereich</span></div></div>
     <div class="p2-werte" id="p2-werte"></div>
     <div class="chart" id="chart-p2"></div>
     <p class="prog-note" id="p2-note"></p>
@@ -2003,14 +2004,14 @@ function drawPrognose2() {
     const ws = pr.varianten.map((v) => v.end + (pr.jetzt - v.end) * Math.exp(-k / v.tau)), [lo, w, hi] = p2Werte(teile, p2Sieben(k), [0.025, 0.5, 0.975]);
     return { k, d: new Date(lastT + k * DAY), lo: Math.min(lo, quant(ws, 0.025)), w: (w + progKurve(pr, k)) / 2, hi: Math.max(hi, quant(ws, 0.975)) };
   };
-  const wert = (lbl, k) => { const r = f(k), n = el('div'), b = el('b', null, `${kg0(r.lo)}–${kg0(r.hi)}`); b.append(el('small', null, 'kg')); n.append(el('span', null, lbl), b, el('span', null, `Mitte ca. ${kg0(r.w)} kg`)); return n; };
-  $('p2-werte').replaceChildren(wert('in 3 Monaten', 91), wert('in 6 Monaten', 182), wert('in 12 Monaten', P2_BIS));
+  const wert = (lbl, k, art) => { const r = f(k), n = el('div', art), b = el('b', null, `${kg0(r.lo)}–${kg0(r.hi)}`); b.append(el('small', null, 'kg')); n.append(el('span', null, lbl), b, el('span', null, `am ehesten ca. ${kg0(r.w)} kg`)); return n; };
+  $('p2-werte').replaceChildren(wert('in 3 Monaten', 91), wert('in 6 Monaten', 182), wert('in 12 Monaten', P2_BIS), wert('Endgewicht (nach Jahren)', 1e5, 'ende')); // 1e5 Tage: beide Kurven sind ausgelaufen
   const kurve = [...d3.range(0, P2_BIS, 7), P2_BIS].map(f);
   const von = Math.max(pts[0].t, lastT - 182 * DAY), mess = pts.filter((p) => p.t >= von).map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
   const dom = [Math.min(d3.min(kurve, (r) => r.lo), d3.min(mess, (r) => r.tr)) - 1, Math.max(d3.max(mess, (r) => r.tr), d3.max(kurve, (r) => r.hi)) + 1];
   p2Bild($('chart-p2'), { lastT, von, mess, dom, kurve, f });
   const alle = p2Rueckblick().filter((r) => r.oben[i]), drin = alle.filter((r) => r.ist >= Math.min(r.hier[0], r.oben[i][0]) && r.ist <= Math.max(r.hier[1], r.oben[i][1])).length;
-  $('p2-note').textContent = alle.length >= 14 ? `Im Rückblick lag das Gewicht nach 4 Wochen an ${drin} von ${alle.length} Wiegetagen im erwarteten Bereich. Für 6 und 12 Monate lässt sich das noch nicht prüfen.` : '';
+  $('p2-note').textContent = alle.length >= 14 ? `Im Rückblick lag das Gewicht nach 4 Wochen an ${drin} von ${alle.length} Wiegetagen im erwarteten Bereich. Für 6 und 12 Monate und das Endgewicht lässt sich das noch nicht prüfen.` : '';
 }
 
 function p2Bild(box, { lastT, von, mess, dom, kurve, f }) {
@@ -2037,7 +2038,7 @@ function p2Bild(box, { lastT, von, mess, dom, kurve, f }) {
   progHover(svg, box, W, H, m, x, 'var(--fg)', (t0) => {
     if (t0 <= lastT) { const r = d3.least(mess, (q) => Math.abs(q.d - t0)); return { cx: x(r.d), cy: y(r.tr), zeilen: [el('div', 'd', datumJ(r.d)), el('div', 'k', kg1(r.w) + ' kg'), el('div', 's', '7-Tage-Schnitt ' + kg1(r.tr) + ' kg')] }; }
     const r = d3.least(monate, (q) => Math.abs(q.d - t0));
-    return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', 'Prognose für ' + datumJ(r.d)), el('div', 'k', `${kg0(r.lo)}–${kg0(r.hi)} kg`), el('div', 's', `Mitte ca. ${kg0(r.w)} kg`)] };
+    return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', 'Prognose für ' + datumJ(r.d)), el('div', 'k', `${kg0(r.lo)}–${kg0(r.hi)} kg`), el('div', 's', `am ehesten ca. ${kg0(r.w)} kg`)] };
   });
 }
 
