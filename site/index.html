@@ -276,20 +276,15 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .mw-schwimm { color: var(--violet); }
 .mehr-wahl .seg button:disabled { opacity: 0.45; cursor: default; }
 .ess-mehr { grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem; } /* feste Spalten: Balken von Schritte und Schwimmen sind gleich lang */
-/* Vergleichskarte (seit 22.12.2026, nur PC): #prognose2 über der bisherigen Prognose */
-/* Prognose schlank (seit 22.12.2026): bisherige und neue Rechnung nebeneinander; die große Karte #prognose klappt darunter auf */
+/* Prognose (seit 23.12.2026, nur PC): eine Karte, ein Bereich. Die frühere große Karte #prognose erscheint nur, wenn für #prognose2 Messungen fehlen */
 #prognose.zu { display: none; }
 #prognose2 { --pl: var(--accent); --pb: var(--accent); }
 #prognose2 .card-head { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1.5rem; }
 @media (min-width: 1100px) { #prognose2 { box-sizing: border-box; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
-.p2-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); gap: 1.5rem 3.5rem; } /* rechte Hälfte beginnt wie die rechten Karten darüber und darunter */
-.p2-paar > div { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
-.p2-paar h3 { margin: 0; } .p2-paar h3 small { margin-left: 0.6rem; font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
-.p2-werte { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem 1rem; }
+.p2-werte { display: grid; grid-template-columns: repeat(3, minmax(0, 15rem)); gap: 0.5rem 1rem; }
 .p2-werte div { display: flex; flex-direction: column; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .p2-werte span { font-size: 0.8125rem; color: var(--muted); }
 .p2-werte b { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; } .p2-werte b small { margin-left: 0.25em; font-size: 0.55em; font-weight: 600; letter-spacing: 0; color: var(--muted); }
-.p2-fuss { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.35rem 2rem; } .p2-fuss .more { padding: 0; }
 /* Kalender der Wiegetage (nur PC) */
 .kal { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 1.75rem; }
 .kal h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
@@ -480,13 +475,11 @@ html { -webkit-text-size-adjust: 100%; }
   </div>
 
   <section class="panel card prog-card nur-pc" id="prognose2" hidden>
-    <div class="card-head barhead"><h2>Prognose bei gleichem Essen, bisher und neu</h2>
-      <div class="legend"><span><i class="l-line breit"></i>gemessen, 7-Tage-Schnitt</span><span><i class="l-dash breit p-linie"></i>Prognose</span><span><i class="l-band p-95"></i>95-%-Bereich</span></div></div>
-    <div class="p2-paar">
-      <div><h3>Bisher<small id="p2-alt-art"></small></h3><div class="p2-werte" id="p2-alt-werte"></div><div class="chart" id="chart-p2-alt"></div></div>
-      <div><h3>Neu<small>Tempo der letzten 6 Wochen</small></h3><div class="p2-werte" id="p2-neu-werte"></div><div class="chart" id="chart-p2-neu"></div></div>
-    </div>
-    <div class="p2-fuss"><p class="prog-note" id="p2-note"></p><button class="more" id="prog-mehr" type="button" aria-expanded="false" aria-controls="prognose"></button></div>
+    <div class="card-head barhead"><h2>Prognose bei gleichem Essen</h2>
+      <div class="legend"><span><i class="l-line breit"></i>gemessen, 7-Tage-Schnitt</span><span><i class="l-dash breit p-linie"></i>Mitte</span><span><i class="l-band p-95"></i>erwarteter Bereich</span></div></div>
+    <div class="p2-werte" id="p2-werte"></div>
+    <div class="chart" id="chart-p2"></div>
+    <p class="prog-note" id="p2-note"></p>
   </section>
 
   <section class="panel card prog-card zu" id="prognose" hidden></section>
@@ -1929,9 +1922,8 @@ function drawWochentage(box, rows) {
   });
 }
 
-/* ---------- Vergleichskarte, nur PC (seit 22.12.2026) ---------- */
-// Zusätzlich zu den bisherigen Karten, damit Fabian vergleichen und später entscheiden kann, ob etwas ersetzt wird.
-// Am Handy ausgeblendet und nicht gerechnet. Die bisherigen Karten sind davon unabhängig.
+/* ---------- Prognose, nur PC (seit 23.12.2026 eine Karte aus zwei Rechnungen) ---------- */
+// Am Handy ausgeblendet und nicht gerechnet.
 
 // --- Prognose bei gleichem Essen, geprüfte Spanne ---
 // Wie bisher: Die Abnahme lässt mit der Zeit nach, w(k) = w0 + v0 · τ · (1 − e^(−k/τ)). Unterschiede zur bisherigen Rechnung: Messungen der letzten
@@ -1995,49 +1987,38 @@ function p2Rueckblick() {
   return rows;
 }
 
-// Schlanke Karte (seit 22.12.2026 abends, vorher zwei Karten mit zusammen 1.500 px): links die bisherige Rechnung (Tempo 4 Wochen), rechts die neue,
-// gleiche Achsen, je Seite eine Prognoselinie und eine Fläche. Die bisherige große Karte #prognose ist unverändert, aber zugeklappt.
-let progOffen = false;
+// Eine Karte (seit 23.12.2026, Fabians Wunsch) aus zwei Rechnungen: prognose() mit fester Bremse (Tempo 4 Wochen) und p2Anpassen() mit offener Bremse (6 Wochen).
+// Welche langfristig besser ist, ist offen. Darum reicht der Bereich vom tieferen unteren bis zum höheren oberen 95-%-Rand, die Mitte liegt zwischen beiden Mitten.
 function progKlappen(zu) { const war = $('prognose').classList.contains('zu'); $('prognose').classList.toggle('zu', zu); if (war && !zu) drawPrognose(); }
-$('prog-mehr').addEventListener('click', () => { progOffen = !progOffen; progKlappen(!progOffen); progKnopf(); zaehlen('Prognose: Details ' + (progOffen ? 'auf' : 'zu')); });
-function progKnopf() { $('prog-mehr').textContent = progOffen ? 'Details ausblenden' : 'Bisherige Karte mit allen Details anzeigen'; $('prog-mehr').setAttribute('aria-expanded', String(progOffen)); }
 
 function drawPrognose2() {
   if (amHandy()) return;
   const lastT = pts[pts.length - 1].t, teile = p2Anpassen(lastT);
-  const i = PROG_ARTEN.findIndex((art) => prognose(lastT, art)), art = PROG_ARTEN[i];
-  const da = !!teile && i >= 0;
+  const i = PROG_ARTEN.findIndex((art) => prognose(lastT, art)), da = !!teile && i >= 0;
   $('prognose2').hidden = !da;
-  if (!da) { progKlappen(false); return; } // zu wenige Messungen für den Vergleich: bisherige Karte zeigen
-  progKlappen(!progOffen); progKnopf();
-  const pr = prognose(lastT, art), ks = [...d3.range(0, P2_BIS, 7), P2_BIS];
-  const alt = (k) => { const ws = pr.varianten.map((v) => v.end + (pr.jetzt - v.end) * Math.exp(-k / v.tau)); return { k, d: new Date(lastT + k * DAY), lo: quant(ws, 0.025), w: progKurve(pr, k), hi: quant(ws, 0.975) }; };
-  const neu = (k) => { const [lo, w, hi] = p2Werte(teile, p2Sieben(k), [0.025, 0.5, 0.975]); return { k, d: new Date(lastT + k * DAY), lo, w, hi }; };
-  const alle = p2Rueckblick().filter((r) => r.oben.every(Boolean)), genug = alle.length >= 14; // nur Tage, an denen es alle Prognosen gibt
-  const treffer = (bereich) => Math.round(d3.mean(alle, (r) => { const [lo, hi] = bereich(r); return r.ist >= lo && r.ist <= hi ? 1 : 0; }) * 100);
-  const wert = (lbl, v, unit, s) => { const n = el('div'), b = el('b', null, v); if (unit) b.append(el('small', null, unit)); n.append(el('span', null, lbl), b, el('span', null, s)); return n; };
-  const spanne = (r) => `${kg0(r.lo)}–${kg0(r.hi)} kg`;
-  const seite = (box, f, ende, quote) => {
-    const r6 = f(182), r12 = f(P2_BIS);
-    $(box).replaceChildren(wert('in 6 Monaten', 'ca. ' + kg0(r6.w), 'kg', spanne(r6)), wert('in 12 Monaten', 'ca. ' + kg0(r12.w), 'kg', spanne(r12)), ende,
-      ...(genug ? [wert('Treffer im Rückblick', String(quote), '%', 'Soll 95 %')] : []));
+  progKlappen(da); // zu wenige Messungen: frühere große Karte zeigen
+  if (!da) return;
+  const pr = prognose(lastT, PROG_ARTEN[i]);
+  const f = (k) => {
+    const ws = pr.varianten.map((v) => v.end + (pr.jetzt - v.end) * Math.exp(-k / v.tau)), [lo, w, hi] = p2Werte(teile, p2Sieben(k), [0.025, 0.5, 0.975]);
+    return { k, d: new Date(lastT + k * DAY), lo: Math.min(lo, quant(ws, 0.025)), w: (w + progKurve(pr, k)) / 2, hi: Math.max(hi, quant(ws, 0.975)) };
   };
-  $('p2-alt-art').textContent = `Tempo der letzten ${art.wochen} Wochen`;
-  seite('p2-alt-werte', alt, wert('Endgewicht', 'ca. ' + kg0(pr.end), 'kg', `${kg0(pr.lo)}–${kg0(pr.hi)} kg`), genug && treffer((r) => r.oben[i]));
-  seite('p2-neu-werte', neu, wert('Endgewicht', 'offen', '', 'noch nicht absehbar'), genug && treffer((r) => r.hier));
-  const seiten = [['chart-p2-alt', alt], ['chart-p2-neu', neu]].map(([id, f]) => ({ id, f, kurve: ks.map(f) }));
+  const wert = (lbl, k) => { const r = f(k), n = el('div'), b = el('b', null, `${kg0(r.lo)}–${kg0(r.hi)}`); b.append(el('small', null, 'kg')); n.append(el('span', null, lbl), b, el('span', null, `Mitte ca. ${kg0(r.w)} kg`)); return n; };
+  $('p2-werte').replaceChildren(wert('in 3 Monaten', 91), wert('in 6 Monaten', 182), wert('in 12 Monaten', P2_BIS));
+  const kurve = [...d3.range(0, P2_BIS, 7), P2_BIS].map(f);
   const von = Math.max(pts[0].t, lastT - 182 * DAY), mess = pts.filter((p) => p.t >= von).map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
-  const dom = [Math.min(...seiten.map((s) => d3.min(s.kurve, (r) => r.lo))) - 1, Math.max(d3.max(mess, (r) => r.tr), ...seiten.map((s) => d3.max(s.kurve, (r) => r.hi))) + 1];
-  for (const s of seiten) p2Bild($(s.id), { lastT, von, mess, dom, ...s });
-  $('p2-note').textContent = genug ? `Treffer im Rückblick: So oft lag das Gewicht 4 Wochen später in der berechneten Spanne (${alle.length} Wiegetage).` : '';
+  const dom = [Math.min(d3.min(kurve, (r) => r.lo), d3.min(mess, (r) => r.tr)) - 1, Math.max(d3.max(mess, (r) => r.tr), d3.max(kurve, (r) => r.hi)) + 1];
+  p2Bild($('chart-p2'), { lastT, von, mess, dom, kurve, f });
+  const alle = p2Rueckblick().filter((r) => r.oben[i]), drin = alle.filter((r) => r.ist >= Math.min(r.hier[0], r.oben[i][0]) && r.ist <= Math.max(r.hier[1], r.oben[i][1])).length;
+  $('p2-note').textContent = alle.length >= 14 ? `Im Rückblick lag das Gewicht nach 4 Wochen an ${drin} von ${alle.length} Wiegetagen im erwarteten Bereich. Für 6 und 12 Monate lässt sich das noch nicht prüfen.` : '';
 }
 
 function p2Bild(box, { lastT, von, mess, dom, kurve, f }) {
   box.replaceChildren();
-  const W = Math.max(280, box.clientWidth), H = 270, m = { l: 34, r: 58, t: 26, b: 26 }, bis = lastT + P2_BIS * DAY;
+  const W = Math.max(280, box.clientWidth), H = 300, m = { l: 34, r: 58, t: 26, b: 26 }, bis = lastT + P2_BIS * DAY;
   box.style.minHeight = H + 'px';
   const x = d3.scaleUtc([von, bis], [m.l, W - m.r]), y = d3.scaleLinear(dom, [H - m.b, m.t]), ende = kurve[kurve.length - 1];
-  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Prognose für 12 Monate: ca. ${kg0(ende.w)} kg, 95-%-Bereich ${kg0(ende.lo)} bis ${kg0(ende.hi)} kg`);
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Prognose für 12 Monate: ca. ${kg0(ende.w)} kg, erwarteter Bereich ${kg0(ende.lo)} bis ${kg0(ende.hi)} kg`);
   const yt = y.ticks(5), xt = d3.utcMonth.every(3).range(d3.utcMonth.ceil(new Date(von)), new Date(bis));
   svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
   svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => nf(0).format(v));
@@ -2047,7 +2028,7 @@ function p2Bild(box, { lastT, von, mess, dom, kurve, f }) {
   svg.append('path').datum(kurve).attr('d', d3.area((r) => x(r.d), (r) => y(r.lo), (r) => y(r.hi))).style('fill', PB95);
   svg.append('path').datum(mess).attr('d', d3.line((r) => x(r.d), (r) => y(r.tr))).style('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 2.75).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
   svg.append('path').datum(kurve).attr('d', d3.line((r) => x(r.d), (r) => y(r.w))).style('fill', 'none').style('stroke', 'var(--pl)').attr('stroke-width', 2.75).attr('stroke-dasharray', '8 5');
-  svg.append('g').selectAll('circle').data([f(182), ende]).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w)).attr('r', 4.5).style('fill', 'var(--panel)').style('stroke', 'var(--pl)').attr('stroke-width', 2.5); // in 6 und 12 Monaten
+  svg.append('g').selectAll('circle').data([f(91), f(182), ende]).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.w)).attr('r', 4.5).style('fill', 'var(--panel)').style('stroke', 'var(--pl)').attr('stroke-width', 2.5); // in 3, 6 und 12 Monaten
   const text = (w, t, fett) => svg.append('text').attr('class', 'tick').attr('x', W - m.r + 10).attr('y', y(w)).attr('dy', '0.32em').style('fill', fett ? 'var(--accent)' : null).style('font-weight', fett ? 800 : null).text(t);
   text(ende.w, kg0(ende.w) + ' kg', true);
   if (y(ende.w) - y(ende.hi) >= 15) text(ende.hi, kg0(ende.hi));
@@ -2056,7 +2037,7 @@ function p2Bild(box, { lastT, von, mess, dom, kurve, f }) {
   progHover(svg, box, W, H, m, x, 'var(--fg)', (t0) => {
     if (t0 <= lastT) { const r = d3.least(mess, (q) => Math.abs(q.d - t0)); return { cx: x(r.d), cy: y(r.tr), zeilen: [el('div', 'd', datumJ(r.d)), el('div', 'k', kg1(r.w) + ' kg'), el('div', 's', '7-Tage-Schnitt ' + kg1(r.tr) + ' kg')] }; }
     const r = d3.least(monate, (q) => Math.abs(q.d - t0));
-    return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', 'Prognose für ' + datumJ(r.d)), el('div', 'k', 'ca. ' + kg1(r.w) + ' kg'), el('div', 's', `95 %: ${kg1(r.lo)}–${kg1(r.hi)} kg`)] };
+    return { cx: x(r.d), cy: y(r.w), zeilen: [el('div', 'd', 'Prognose für ' + datumJ(r.d)), el('div', 'k', `${kg0(r.lo)}–${kg0(r.hi)} kg`), el('div', 's', `Mitte ca. ${kg0(r.w)} kg`)] };
   });
 }
 
@@ -2293,7 +2274,7 @@ let neuerAufruf = true, verstecktSeit = 0;
 // gleiche sid wie der Aufruf) über denselben Weg wie die Aufrufe; bei Rückkehr < 5 Min. läuft sie weiter und wird
 // beim nächsten Verlassen mit den neuen Summen erneut geschickt (Minix nimmt die letzte).
 const KARTEN = { wochen: 'Wochenliste', tempo: 'Tempo-Kurve', saeulen: 'Wochen-Säulen', verlauf: 'Gewicht', verlauf2: 'Gewicht Schwankung', monate: 'Monate', monate2: 'Monate Prognose',
-  prognose2: 'Prognose bisher und neu', prognose: 'Prognose', waswenn: 'Was wäre wenn', treffer: 'Treffsicherheit', essen: 'kcal pro Tag', schritte: 'Schritte', schwimmen: 'Schwimmen', wtage: 'Wochentage', kalender: 'Kalender' };
+  prognose2: 'Prognose', prognose: 'Prognose groß', waswenn: 'Was wäre wenn', treffer: 'Treffsicherheit', essen: 'kcal pro Tag', schritte: 'Schritte', schwimmen: 'Schwimmen', wtage: 'Wochentage', kalender: 'Kalender' };
 let sitzung = null, sichtbarSeit = 0, gesendetStand = '', bisIdx = -1;
 function zaehlen(was) { if (sitzung) sitzung.aktionen[was] = (sitzung.aktionen[was] || 0) + 1; }
 function karteVon(el) { const c = el?.closest?.('.card'); return c ? KARTEN[c.id] : null; }
