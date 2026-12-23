@@ -276,8 +276,7 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .mw-schwimm { color: var(--violet); }
 .mehr-wahl .seg button:disabled { opacity: 0.45; cursor: default; }
 .ess-mehr { grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem; } /* feste Spalten: Balken von Schritte und Schwimmen sind gleich lang */
-/* Vergleichskarten (seit 22.12.2026, nur PC): #wochen2 rechts neben der Wochenliste, #prognose2 über der bisherigen Prognose */
-.track .leer { display: block; padding-left: 0.6rem; line-height: 22px; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+/* Vergleichskarte (seit 22.12.2026, nur PC): #prognose2 über der bisherigen Prognose */
 /* Prognose schlank (seit 22.12.2026): bisherige und neue Rechnung nebeneinander; die große Karte #prognose klappt darunter auf */
 #prognose.zu { display: none; }
 #prognose2 { --pl: var(--accent); --pb: var(--accent); }
@@ -291,7 +290,6 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .p2-werte span { font-size: 0.8125rem; color: var(--muted); }
 .p2-werte b { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; } .p2-werte b small { margin-left: 0.25em; font-size: 0.55em; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .p2-fuss { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.35rem 2rem; } .p2-fuss .more { padding: 0; }
-#weeks2 .ohne { color: var(--fg); }
 /* Kalender der Wiegetage (nur PC) */
 .kal { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 1.75rem; }
 .kal h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
@@ -417,19 +415,11 @@ html { -webkit-text-size-adjust: 100%; }
     <div class="panel kpi minor" id="t-vw"><span class="lbl">Diese Woche</span><span class="ico" aria-hidden="true"></span><span class="kval tnum" id="k-vw">–</span><span class="sub">seit Sonntag</span></div>
   </section>
 
-  <div class="paar">
   <section class="panel card" id="wochen">
     <div class="card-head"><h2>Abnahme pro Woche</h2><span class="note kcalhead">KCAL/TAG</span></div>
     <ul class="weeks tnum" id="weeks"></ul>
     <button class="more" id="more" type="button" hidden></button>
   </section>
-  <section class="panel card nur-pc" id="wochen2">
-    <div class="card-head"><h2>Abnahme pro Woche, Wochenmittel</h2><span class="note kcalhead">Ø GEWICHT</span></div>
-    <ul class="weeks tnum" id="weeks2"></ul>
-    <button class="more" id="more2" type="button" hidden></button>
-    <p class="prog-note">Durchschnitt aller Messungen der Woche, verglichen mit der Vorwoche. Laufende Woche ab 4 Messungen.</p>
-  </section>
-  </div>
 
   <section class="panel card" id="tempo">
     <div class="card-head"><h2>Abnahme pro Woche</h2>
@@ -1939,57 +1929,9 @@ function drawWochentage(box, rows) {
   });
 }
 
-/* ---------- Vergleichskarten, nur PC (seit 22.12.2026) ---------- */
+/* ---------- Vergleichskarte, nur PC (seit 22.12.2026) ---------- */
 // Zusätzlich zu den bisherigen Karten, damit Fabian vergleichen und später entscheiden kann, ob etwas ersetzt wird.
 // Am Handy ausgeblendet und nicht gerechnet. Die bisherigen Karten sind davon unabhängig.
-
-// --- Abnahme pro Woche, Wochenmittel: Ø aller Messungen der Woche minus Ø der Vorwoche ---
-// Eine einzelne Messung schwankt durch Wasser um ±0,6 kg, der Wochenschnitt deutlich weniger. Fertige Wochen zählen ab 3 Messungen;
-// Wochen mit weniger bekommen denselben Anteil wie die nächste gemessene Woche (wie Messlücken in weeks()). Laufende Woche erst ab
-// 4 Messungen: vorher lag der Wert im Schnitt 0,2–0,3 kg neben dem der fertigen Woche, meist zu ungünstig.
-function wochenmittel() {
-  const montag = (t) => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY, last = pts[pts.length - 1].t, je = new Map(), out = [];
-  for (const p of pts) { const m = montag(p.t); if (!je.has(m)) je.set(m, []); je.get(m).push(p); }
-  const laufend = (m) => m + 6 * DAY > last; // wie in weeks(): fertig nach der Sonntagsmessung
-  let ref = null;
-  for (const [m, messungen] of je) {
-    if (messungen.length < (laufend(m) ? 4 : 3)) continue;
-    const w = mean(messungen), n = ref && Math.round((m - ref.m) / (7 * DAY));
-    for (let i = 1; i <= n; i++) out.push({ m: ref.m + i * 7 * DAY, abn: (ref.w - w) / n, w: i === n ? w : null, laufend: i === n && laufend(m) });
-    ref = { m, w };
-  }
-  if (ref) for (let m = ref.m + 7 * DAY; m <= montag(last); m += 7 * DAY) out.push({ m, abn: null, w: null, laufend: laufend(m) }); // noch kein Wert
-  return out;
-}
-function drawWochenmittel() {
-  if (amHandy()) return;
-  const SHOW = 5, rows = wochenmittel().reverse();
-  $('wochen2').hidden = !rows.length;
-  // Gleicher Maßstab wie in der Liste links, damit die Balken vergleichbar sind
-  const gain = Math.min(1, Math.max(0, d3.max([...rows, ...weeksAb()], (r) => (r.abn == null ? null : -r.abn)) || 0)), zero = gain / (1 + gain) * 100;
-  $('weeks2').replaceChildren(...(showAll ? rows : rows.slice(0, SHOW)).map((r) => {
-    const li = el('li', 'week' + (r.abn < 0 ? ' up' : '') + (r.laufend ? ' now' : '')), wk = el('div', 'wk'), cell = el('div', 'trackcell'), track = el('div', 'track'), val = el('div', 'wval');
-    wk.append(el('b', null, 'KW ' + kwVon(r.m)), el('span', null, `${dm(new Date(r.m))}–${dm(new Date(r.m + 6 * DAY))}`));
-    const rund = Math.round(r.abn * 100); // auf 10 g wie angezeigt
-    if (!rund) val.classList.add('ohne');
-    if (r.abn == null) { track.append(el('span', 'leer', (r.laufend ? 'noch ' : '') + 'zu wenige Messungen')); val.append(el('span', null, '–')); }
-    else {
-      const bar = el('div', 'bar ' + (gain === 0 ? 'flush' : r.abn >= 0 ? 'pos' : 'neg')), w = Math.min(1, Math.abs(r.abn)) / (1 + gain) * 100;
-      bar.style.width = w + '%'; bar.style.left = (r.abn >= 0 ? zero : zero - w) + '%';
-      if (rund) track.append(bar);
-      if (gain > 0) { const z = el('div', 'zero'); z.style.left = zero + '%'; track.append(z); }
-      val.append(el('span', null, (rund > 0 ? '−' : rund < 0 ? '+' : '±') + g(Math.abs(r.abn))), el('span', 'unit', ' g'));
-    }
-    cell.append(track);
-    li.append(wk, cell, val, el('div', 'kcal', r.w == null ? '' : kg1(r.w) + ' kg'));
-    return li;
-  }));
-  $('more2').hidden = rows.length <= SHOW;
-  $('more2').textContent = showAll ? 'Weniger anzeigen' : `Alle ${rows.length} Wochen anzeigen`;
-}
-// Beide Listen klappen gemeinsam auf und zu, damit die Wochen nebeneinander stehen
-$('more').addEventListener('click', drawWochenmittel);
-$('more2').addEventListener('click', () => $('more').click());
 
 // --- Prognose bei gleichem Essen, geprüfte Spanne ---
 // Wie bisher: Die Abnahme lässt mit der Zeit nach, w(k) = w0 + v0 · τ · (1 − e^(−k/τ)). Unterschiede zur bisherigen Rechnung: Messungen der letzten
@@ -2142,7 +2084,6 @@ function render() {
   drawSchwankung();
   drawTempoKarten();
   drawTreffer();
-  drawWochenmittel();
   drawPrognose2();
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   Object.assign($('wtage-ab'), { min: iso(pts[0].t), max: iso(pts[pts.length - 1].t), value: iso(wtAb) });
@@ -2351,7 +2292,7 @@ let neuerAufruf = true, verstecktSeit = 0;
 // Antippen (Handy), Hover (Maus) und Schalter. Geht beim Verlassen der Seite als eine Zusammenfassung (typ „nutzung“,
 // gleiche sid wie der Aufruf) über denselben Weg wie die Aufrufe; bei Rückkehr < 5 Min. läuft sie weiter und wird
 // beim nächsten Verlassen mit den neuen Summen erneut geschickt (Minix nimmt die letzte).
-const KARTEN = { wochen: 'Wochenliste', wochen2: 'Wochenliste Wochenmittel', tempo: 'Tempo-Kurve', saeulen: 'Wochen-Säulen', verlauf: 'Gewicht', verlauf2: 'Gewicht Schwankung', monate: 'Monate', monate2: 'Monate Prognose',
+const KARTEN = { wochen: 'Wochenliste', tempo: 'Tempo-Kurve', saeulen: 'Wochen-Säulen', verlauf: 'Gewicht', verlauf2: 'Gewicht Schwankung', monate: 'Monate', monate2: 'Monate Prognose',
   prognose2: 'Prognose bisher und neu', prognose: 'Prognose', waswenn: 'Was wäre wenn', treffer: 'Treffsicherheit', essen: 'kcal pro Tag', schritte: 'Schritte', schwimmen: 'Schwimmen', wtage: 'Wochentage', kalender: 'Kalender' };
 let sitzung = null, sichtbarSeit = 0, gesendetStand = '', bisIdx = -1;
 function zaehlen(was) { if (sitzung) sitzung.aktionen[was] = (sitzung.aktionen[was] || 0) + 1; }
