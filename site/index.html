@@ -279,6 +279,7 @@ h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 /* Prognose (seit 23.12.2026, nur PC): eine Karte, ein Bereich. Die frühere große Karte #prognose erscheint nur, wenn für #prognose2 Messungen fehlen */
 #prognose.zu { display: none; }
 #prognose2 { --pl: var(--accent); --pb: var(--accent); }
+.p2-werte em { font-style: normal; font-weight: 700; color: var(--good-ink); } .p2-werte em.zu { color: var(--warn); }
 #prognose2 .p2-werte .ende b { color: var(--accent); }
 #prognose2 .card-head { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1.5rem; }
 @media (min-width: 1100px) { #prognose2 { box-sizing: border-box; align-self: center; width: min(calc(100vw - 48px), 110rem); } }
@@ -1991,7 +1992,7 @@ function drawPrognose2() {
   progKlappen(!!teile); // zu wenige Messungen: frühere große Karte zeigen
   if (!teile) return;
   const f = (k) => { const [lo, w, hi] = p2Werte(teile, p2Sieben(k), P2_DRITTEL); return { k, d: new Date(lastT + k * DAY), lo, w, hi }; };
-  const wert = (lbl, k, art) => { const r = f(k), n = el('div', art), b = el('b', null, `${kg0(r.lo)}–${kg0(r.hi)}`); b.append(el('small', null, 'kg')); n.append(el('span', null, lbl), b, el('span', null, `am ehesten ca. ${kg0(r.w)} kg`)); return n; };
+  const start = Number(cfg.start_gewicht_kg), wert = (lbl, k, art) => { const r = f(k), n = el('div', art), b = el('b', null, `${kg0(r.lo)}–${kg0(r.hi)}`); b.append(el('small', null, 'kg')); n.append(el('span', null, lbl), b, el('span', null, `am ehesten ca. ${kg0(r.w)} kg`)); if (start > 0) { const g = el('span', null, 'Gesamtabnahme: '), ab = start - r.w; g.append(el('em', ab < 0 ? 'zu' : null, `${ab < 0 ? '+' : '−'}${kg0(Math.abs(ab))} kg`)); n.append(g); } return n; }; // Gesamtabnahme ab Startgewicht
   $('p2-werte').replaceChildren(wert('in 3 Monaten', 91), wert('in 6 Monaten', 182), wert('in 12 Monaten', P2_BIS), wert('Endgewicht (nach Jahren)', P2_ENDE, 'ende'));
   const kurve = [...d3.range(0, P2_BIS, 7), P2_BIS].map(f);
   const von = Math.max(pts[0].t, lastT - 182 * DAY), mess = pts.filter((p) => p.t >= von).map((p) => ({ d: new Date(p.t), w: p.w, tr: avg7(p.t) }));
